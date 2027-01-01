@@ -1655,10 +1655,13 @@
       return (c === 'Reuse' || c === 'Recycle') ? c : 'Reduce';
     }
 
+    const MAX_REPLY_CHARS = 1000;
+
     function safeImageUrl(url) {
       if (!url || typeof url !== 'string') return null;
-      if (url.length > 720000) return null;
-      return /^data:image\/(webp|jpeg|png|gif|avif);base64,[A-Za-z0-9+/=]+$/.test(url) ? url : null;
+      const trimmed = url.trim();
+      if (trimmed.length > 720000) return null;
+      return /^data:image\/(webp|jpe?g|png|gif|avif);base64,[A-Za-z0-9+/=]+$/.test(trimmed) ? trimmed : null;
     }
 
     function cleanText(str, maxLen = 500) {
@@ -1714,7 +1717,7 @@
         authorName: cleanText(c.authorName || 'MMU Student', 60),
         authorHandle: safeId(c.authorHandle) || 'student',
         authorColor: safeColor(c.authorColor),
-        text: cleanText(c.text, 220),
+        text: cleanText(c.text, MAX_REPLY_CHARS),
         createdAt: Number(c.createdAt) || Date.now()
       };
     }
@@ -2145,20 +2148,57 @@
     let accounts = [], posts = [], comments = [], stories = [], activeAccount = null, guestCompletedTips = [], reportedPosts = new Set();
     let liveUserDirectory = {};
 
-    // Resolves the poster's live username & profile details from Firestore users/{uid} or local accounts
+    // Resolves the poster's live username & profile details from Firestore users/{uid} (fallback: handle) or local accounts
     function resolveLiveAuthor(item) {
       const uid = safeId(item?.authorId);
-      const liveDoc = uid ? liveUserDirectory[uid] : null;
-      const localAcc = uid ? accounts.find(a => a.id === uid) : null;
+      const handleKey = safeId(String(item?.authorHandle || '').toLowerCase());
+      let liveDoc = uid ? liveUserDirectory[uid] : null;
+      if (!liveDoc && handleKey) {
+        liveDoc = Object.values(liveUserDirectory).find(u => u && u.handle === handleKey) || null;
+      }
+      const localAcc = uid
+        ? accounts.find(a => a.id === uid)
+        : (handleKey ? accounts.find(a => String(a.handle || '').toLowerCase() === handleKey) : null);
       const src = liveDoc || localAcc;
       return {
-        handle: (src && src.handle) ? src.handle : (safeId(item?.authorHandle) || 'student'),
+        handle: (src && src.handle) ? src.handle : (handleKey || 'student'),
         name: (src && src.name) ? src.name : (cleanText(item?.authorName || 'MMU Student', 60)),
         avatarColor: (src && src.avatarColor) ? src.avatarColor : safeColor(item?.authorColor),
-        avatarImg: (src && src.avatarImg) ? src.avatarImg : null,
+        avatarImg: src ? (src.avatarImg || null) : null,
         verified: Boolean((src && src.verified) || item?.authorVerified),
         campus: (src && src.campus) ? src.campus : safeCampus(item?.campus)
       };
+    }
+
+    // Applies an authoritative Firestore profile snapshot to liveUserDirectory, accounts, and activeAccount
+    function applyCloudProfileToLocal(clean) {
+      if (!clean || !clean.id) return false;
+      let changed = false;
+      const prev = liveUserDirectory[clean.id];
+      const fields = ['handle', 'name', 'campus', 'focus', 'bio', 'avatarColor', 'avatarImg', 'verified', 'completedTipsCount'];
+      if (!prev || fields.some(k => (prev[k] ?? null) !== (clean[k] ?? null))) {
+        liveUserDirectory[clean.id] = clean;
+        changed = true;
+      }
+      const syncTarget = (target) => {
+        if (!target) return;
+        ['handle', 'name', 'campus', 'focus', 'bio', 'avatarColor', 'avatarImg'].forEach(k => {
+          if ((target[k] ?? null) !== (clean[k] ?? null)) {
+            target[k] = clean[k];
+            changed = true;
+          }
+        });
+        if (clean.verified && !target.verified) {
+          target.verified = true;
+          changed = true;
+        }
+      };
+      const localAcc = accounts.find(a => a.id === clean.id);
+      if (localAcc) syncTarget(localAcc);
+      if (activeAccount && activeAccount.id === clean.id && activeAccount !== localAcc) {
+        syncTarget(activeAccount);
+      }
+      return changed;
     }
     let mediaStats = { totalBytesSaved: 155818393, imagesCompressedCount: 42 };
     let currentView = 'home', feedCategory = 'All', feedCampus = 'All';
@@ -2248,17 +2288,23 @@
 
     function saveState() {
       try {
+        localStorage.setItem(KEYS.USER_DIR, JSON.stringify(liveUserDirectory));
         localStorage.setItem(KEYS.ACCOUNTS, JSON.stringify(accounts));
-        localStorage.setItem(KEYS.POSTS, JSON.stringify(posts));
         localStorage.setItem(KEYS.COMMENTS, JSON.stringify(comments));
-        localStorage.setItem(KEYS.STORIES, JSON.stringify(stories));
         localStorage.setItem(KEYS.GUEST_TIPS, JSON.stringify(guestCompletedTips));
         localStorage.setItem(KEYS.MEDIA_STATS, JSON.stringify(mediaStats));
         localStorage.setItem(KEYS.REPORTED, JSON.stringify([...reportedPosts]));
-        localStorage.setItem(KEYS.USER_DIR, JSON.stringify(liveUserDirectory));
         localStorage.removeItem(KEYS.ACTIVE);
+      } catch {}
+      try {
+        localStorage.setItem(KEYS.POSTS, JSON.stringify(posts));
+        localStorage.setItem(KEYS.STORIES, JSON.stringify(stories));
       } catch {
-        showToast('Storage nearly full — try Eco Saver preset for smaller photos.', 'info');
+        // Fallback: store lightweight cache without base64 blobs (Firestore holds full photos)
+        try {
+          localStorage.setItem(KEYS.POSTS, JSON.stringify(posts.map(p => ({ ...p, image: null }))));
+          localStorage.setItem(KEYS.STORIES, JSON.stringify(stories.map(s => ({ ...s, image: null }))));
+        } catch {}
       }
     }
 
@@ -2568,15 +2614,21 @@
                           <span class="font-display font-bold text-xs text-slate-900 dark:text-white">${esc(ca.name)} <span class="font-normal text-[10px] text-slate-400">@${esc(ca.handle)}</span></span>
                           <span class="text-[10px] text-slate-400">${timeAgo(c.createdAt)}</span>
                         </div>
-                        <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">${esc(c.text)}</p>
+                        <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5 whitespace-pre-line break-words">${esc(c.text)}</p>
                       </div>
                     </div>
                   `;
-                  }).join('') : `<p class="text-xs text-slate-400">No comments yet. Drop some encouragement!</p>`}
+                  }).join('') : `<p class="text-xs text-slate-400">No replies yet. Drop some encouragement!</p>`}
                 </div>
-                <form onsubmit="submitComment(event, '${pid}')" class="flex items-center gap-2">
-                  <input type="text" required maxlength="220" placeholder="Encourage this eco-habit..." class="flex-1 px-3 py-2 rounded-xl bg-surface-light dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark text-xs focus:outline-none focus:ring-2 focus:ring-forest-bright/40" />
-                  <button type="submit" class="px-3.5 py-2 rounded-xl bg-forest dark:bg-forest-bright text-white dark:text-slate-950 font-display font-bold text-xs btn-press">Send</button>
+                <form onsubmit="submitComment(event, '${pid}')" class="space-y-1.5">
+                  <div class="flex items-end gap-2">
+                    <textarea data-comment-post-id="${pid}" rows="1" required maxlength="${MAX_REPLY_CHARS}" oninput="handleCommentInput(this)" onkeydown="handleCommentKeydown(event)" placeholder="Write a reply... (up to ${MAX_REPLY_CHARS} chars)" class="flex-1 px-3 py-2 rounded-xl bg-surface-light dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark text-xs focus:outline-none focus:ring-2 focus:ring-forest-bright/40 resize-none leading-relaxed max-h-36 overflow-y-auto"></textarea>
+                    <button type="submit" class="px-3.5 py-2 rounded-xl bg-forest dark:bg-forest-bright text-white dark:text-slate-950 font-display font-bold text-xs btn-press shrink-0">Send</button>
+                  </div>
+                  <div class="flex items-center justify-between px-1">
+                    <span class="text-[10px] text-slate-400">Enter to send · Shift+Enter for new line</span>
+                    <span class="comment-char-count text-[10px] font-semibold text-slate-400 tabular-nums hidden">0 / ${MAX_REPLY_CHARS}</span>
+                  </div>
                 </form>
               </div>
             </div>
@@ -2592,6 +2644,7 @@
       if (!p.likedBy.includes(activeAccount.id)) {
         p.likedBy.push(activeAccount.id);
         saveState();
+        if (window.ecoFirebase && window.ecoFirebase.updatePostLikes) window.ecoFirebase.updatePostLikes(postId, p.likedBy);
       }
       // Glossy spring overlay
       const overlay = document.createElement('div');
@@ -2615,6 +2668,7 @@
         if (icon) { icon.classList.add('animate-cheer-pop'); }
       }
       saveState();
+      if (window.ecoFirebase && window.ecoFirebase.updatePostLikes) window.ecoFirebase.updatePostLikes(postId, p.likedBy);
       setTimeout(() => rerenderCurrentView(), 220);
     }
 
@@ -2640,30 +2694,57 @@
       }
     }
 
-    function submitComment(e, postId) {
+    function handleCommentInput(el) {
+      if (!el) return;
+      el.style.height = 'auto';
+      el.style.height = Math.min(144, el.scrollHeight) + 'px';
+      const len = el.value.length;
+      const counter = el.closest('form')?.querySelector('.comment-char-count');
+      if (counter) {
+        counter.classList.toggle('hidden', len === 0);
+        counter.textContent = `${len} / ${MAX_REPLY_CHARS}`;
+        counter.className = `comment-char-count text-[10px] font-semibold tabular-nums ${len >= MAX_REPLY_CHARS ? 'text-rose-500' : len >= Math.floor(MAX_REPLY_CHARS * 0.85) ? 'text-amber-500' : 'text-slate-400'}`;
+      }
+    }
+
+    function handleCommentKeydown(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        const form = e.target.closest('form');
+        if (form) form.requestSubmit();
+      }
+    }
+
+    async function submitComment(e, postId) {
       e.preventDefault();
-      if (!activeAccount) { openAuthModal('login'); showToast('Log in to comment!', 'info'); return; }
+      if (!activeAccount) { openAuthModal('login'); showToast('Log in to reply!', 'info'); return; }
       const cmtRl = RateGuard.check('comment', 3000);
       if (!isAdmin(activeAccount) && !cmtRl.ok) {
-        showToast(`Please wait ${cmtRl.waitSec}s before commenting again.`, 'info');
+        showToast(`Please wait ${cmtRl.waitSec}s before replying again.`, 'info');
         return;
       }
-      const inp = e.target.querySelector('input');
-      const text = cleanText(inp.value, 220);
+      const inp = e.target.querySelector('textarea, input');
+      const text = cleanText(inp?.value, MAX_REPLY_CHARS);
       if (!text) return;
       if (hasSuspiciousLinks(text)) {
-        showToast('External links are disabled in comments for safety.', 'error');
+        showToast('External links are disabled in replies for safety.', 'error');
         return;
       }
       RateGuard.hit('comment', 3000);
-      const cid = 'c-' + Date.now();
+      const cid = 'c-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
       newestCommentId = cid;
       const newCommentObj = { id: cid, postId, authorId: activeAccount.id, authorName: activeAccount.name, authorHandle: activeAccount.handle, authorColor: activeAccount.avatarColor, text, createdAt: Date.now() };
       comments.push(newCommentObj);
-      if (window.ecoFirebase) window.ecoFirebase.saveComment(newCommentObj);
+      if (inp) { inp.value = ''; handleCommentInput(inp); }
       expandedComments.add(postId);
       saveState();
       rerenderCurrentView();
+      if (window.ecoFirebase && window.ecoFirebase.saveComment) {
+        const res = await window.ecoFirebase.saveComment(newCommentObj);
+        if (res && !res.ok) {
+          showToast('Reply saved locally, but cloud sync failed. Check Firestore rules or connection.', 'error');
+        }
+      }
       setTimeout(() => { newestCommentId = null; }, 1000);
     }
 
@@ -2732,11 +2813,37 @@
     }
 
     function rerenderCurrentView() {
+      const drafts = {};
+      let focusedPostId = null, selStart = null, selEnd = null;
+      document.querySelectorAll('textarea[data-comment-post-id]').forEach(el => {
+        const pid = el.getAttribute('data-comment-post-id');
+        if (el.value) drafts[pid] = el.value;
+        if (document.activeElement === el) {
+          focusedPostId = pid;
+          selStart = el.selectionStart;
+          selEnd = el.selectionEnd;
+        }
+      });
+
       if (currentView === 'home') renderHomeFeed();
       else if (currentView === 'explore') renderExplore();
       else if (currentView === 'leaderboard') renderLeaderboard();
       else if (currentView === 'profile') renderProfile();
       renderRightRail();
+
+      if (Object.keys(drafts).length || focusedPostId) {
+        document.querySelectorAll('textarea[data-comment-post-id]').forEach(el => {
+          const pid = el.getAttribute('data-comment-post-id');
+          if (drafts[pid]) {
+            el.value = drafts[pid];
+            handleCommentInput(el);
+          }
+          if (focusedPostId && pid === focusedPostId) {
+            el.focus({ preventScroll: true });
+            try { el.setSelectionRange(selStart, selEnd); } catch {}
+          }
+        });
+      }
     }
 
     // ==================== 9. STORY VIEWER & CREATION ====================
@@ -3438,7 +3545,7 @@
       el.classList.add('animate-shake');
     }
 
-    function syncFirebaseUserAccount(fbUser, isServerAdmin = false) {
+    function syncFirebaseUserAccount(fbUser, isServerAdmin = false, fetchedCloudProfile = undefined) {
       if (!fbUser || !fbUser.emailVerified || !isMmuEmail(fbUser.email)) {
         _serverVerifiedAdminUid = null;
         activeAccount = null;
@@ -3448,7 +3555,8 @@
       const email = String(fbUser.email).trim().toLowerCase();
       _serverVerifiedAdminUid = isServerAdmin ? fbUser.uid : null;
 
-      const cloudProfile = liveUserDirectory[fbUser.uid] || null;
+      // Prefer the freshly fetched Firestore profile (null means confirmed missing on server)
+      const cloudProfile = fetchedCloudProfile !== undefined ? fetchedCloudProfile : (liveUserDirectory[fbUser.uid] || null);
       let localAcc = accounts.find(a => a.id === fbUser.uid || (a.email && a.email.toLowerCase() === email));
       if (!localAcc) {
         const baseHandle = safeId(email.split('@')[0].toLowerCase()) || ('mmu_' + fbUser.uid.slice(0, 6));
@@ -3462,7 +3570,7 @@
           focus: cloudProfile ? cloudProfile.focus : 'Reduce',
           bio: cloudProfile ? cloudProfile.bio : 'Verified MMU student practicing daily 3Rs.',
           avatarColor: cloudProfile ? cloudProfile.avatarColor : '#14532D',
-          avatarImg: cloudProfile ? cloudProfile.avatarImg : null,
+          avatarImg: cloudProfile ? (cloudProfile.avatarImg || null) : null,
           streak: 1,
           completedTips: [],
           savedPosts: [],
@@ -3474,19 +3582,29 @@
         localAcc.email = email;
         localAcc.verified = true;
         delete localAcc.role;
-        // Adopt authoritative live username / profile if updated on the server (e.g. by an admin)
-        if (cloudProfile && cloudProfile.handle) {
-          localAcc.handle = cloudProfile.handle;
-        }
-      }
-      const pubProfile = sanitizeUserProfileObj(localAcc, localAcc.id);
-      if (pubProfile) {
-        liveUserDirectory[localAcc.id] = pubProfile;
-        if (!cloudProfile && window.ecoFirebase && window.ecoFirebase.saveUserProfile) {
-          window.ecoFirebase.saveUserProfile(pubProfile);
+        // Always adopt authoritative Firestore profile (including latest avatarImg across PC & phone)
+        if (cloudProfile) {
+          localAcc.handle = cloudProfile.handle || localAcc.handle;
+          localAcc.name = cloudProfile.name || localAcc.name;
+          localAcc.campus = cloudProfile.campus || localAcc.campus;
+          localAcc.focus = cloudProfile.focus || localAcc.focus;
+          localAcc.bio = cloudProfile.bio ?? localAcc.bio;
+          localAcc.avatarColor = cloudProfile.avatarColor || localAcc.avatarColor;
+          localAcc.avatarImg = cloudProfile.avatarImg || null;
         }
       }
       activeAccount = localAcc;
+      if (cloudProfile) {
+        liveUserDirectory[localAcc.id] = cloudProfile;
+      } else {
+        const pubProfile = sanitizeUserProfileObj(localAcc, localAcc.id);
+        if (pubProfile) {
+          liveUserDirectory[localAcc.id] = pubProfile;
+          if (window.ecoFirebase && window.ecoFirebase.saveUserProfile) {
+            window.ecoFirebase.saveUserProfile(pubProfile);
+          }
+        }
+      }
       saveState();
       renderAll();
       return localAcc;
@@ -3530,8 +3648,11 @@
           return;
         }
         RateGuard.setCount('login_fail', 0);
-        const isServerAdmin = await window.ecoFirebase.checkAdminClaim();
-        const acc = syncFirebaseUserAccount(fbUser, isServerAdmin);
+        const [isServerAdmin, cloudProfile] = await Promise.all([
+          window.ecoFirebase.checkAdminClaim(),
+          window.ecoFirebase.fetchUserProfile ? window.ecoFirebase.fetchUserProfile(fbUser.uid) : Promise.resolve(undefined)
+        ]);
+        const acc = syncFirebaseUserAccount(fbUser, isServerAdmin, cloudProfile);
         closeModal('modal-auth');
         if (acc) showToast(`Signed in as ${acc.name}`);
       } catch (err) {
@@ -3653,8 +3774,11 @@
             existing.verified = true;
           }
           pendingSignupProfile = null;
-          const isServerAdmin = await window.ecoFirebase.checkAdminClaim();
-          syncFirebaseUserAccount(fbUser, isServerAdmin);
+          const [isServerAdmin, cloudProfile] = await Promise.all([
+            window.ecoFirebase.checkAdminClaim(),
+            window.ecoFirebase.fetchUserProfile ? window.ecoFirebase.fetchUserProfile(fbUser.uid) : Promise.resolve(undefined)
+          ]);
+          syncFirebaseUserAccount(fbUser, isServerAdmin, cloudProfile);
           closeModal('modal-auth');
           launchEcoConfetti();
           showToast(`Verified! Welcome to 3Reee, ${existing.name}!`);
@@ -3777,60 +3901,74 @@
       }
     }
 
-    function handleEditProfile(e) {
+    async function handleEditProfile(e) {
       e.preventDefault();
       if (!activeAccount) return;
-      // Username (activeAccount.handle) is intentionally immutable and never modified
-      const newName = cleanText(document.getElementById('ep-name').value, 60) || activeAccount.name;
-      const newCampus = safeCampus(document.getElementById('ep-campus').value);
-      const newFocus = safeCategory(document.getElementById('ep-focus').value);
-      const newBio = cleanText(document.getElementById('ep-bio').value, 160);
-      const newColor = safeColor(pendingAvatarColor);
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Saving...'; }
+      try {
+        // Username (activeAccount.handle) is intentionally immutable and never modified
+        const newName = cleanText(document.getElementById('ep-name').value, 60) || activeAccount.name;
+        const newCampus = safeCampus(document.getElementById('ep-campus').value);
+        const newFocus = safeCategory(document.getElementById('ep-focus').value);
+        const newBio = cleanText(document.getElementById('ep-bio').value, 160);
+        const newColor = safeColor(pendingAvatarColor);
 
-      activeAccount.name = newName;
-      activeAccount.campus = newCampus;
-      activeAccount.focus = newFocus;
-      activeAccount.bio = newBio;
-      activeAccount.avatarColor = newColor;
+        activeAccount.name = newName;
+        activeAccount.campus = newCampus;
+        activeAccount.focus = newFocus;
+        activeAccount.bio = newBio;
+        activeAccount.avatarColor = newColor;
 
-      if (pendingRemoveAvatar) {
-        activeAccount.avatarImg = null;
-      } else if (pendingAvatarBase64) {
-        activeAccount.avatarImg = pendingAvatarBase64;
-        if (pendingAvatarMeta) recordCompressionSavings(pendingAvatarMeta);
+        if (pendingRemoveAvatar) {
+          activeAccount.avatarImg = null;
+        } else if (pendingAvatarBase64) {
+          activeAccount.avatarImg = pendingAvatarBase64;
+          if (pendingAvatarMeta) recordCompressionSavings(pendingAvatarMeta);
+        }
+
+        // Reflect updated display name / campus / accent color across the user's existing items
+        posts.forEach(p => {
+          if (p.authorId === activeAccount.id) {
+            p.authorName = newName;
+            p.authorColor = newColor;
+            p.campus = newCampus;
+          }
+        });
+        comments.forEach(c => {
+          if (c.authorId === activeAccount.id || c.authorHandle === activeAccount.handle) {
+            c.authorName = newName;
+            c.authorColor = newColor;
+          }
+        });
+        stories.forEach(s => {
+          if (s.authorId === activeAccount.id || s.authorHandle === activeAccount.handle) {
+            s.authorName = newName;
+            s.authorColor = newColor;
+            s.campus = newCampus;
+          }
+        });
+
+        const pubProfile = sanitizeUserProfileObj(activeAccount, activeAccount.id);
+        let cloudOk = true;
+        if (pubProfile) {
+          liveUserDirectory[activeAccount.id] = pubProfile;
+          if (window.ecoFirebase && window.ecoFirebase.saveUserProfile) {
+            const res = await window.ecoFirebase.saveUserProfile(pubProfile);
+            if (res && !res.ok) cloudOk = false;
+          }
+        }
+        saveState();
+        closeModal('modal-edit-profile');
+        renderAll();
+        if (cloudOk) {
+          showToast('Profile synced across all devices!');
+        } else {
+          showToast('Saved locally, but cloud profile sync failed. Check Firestore rules for "users".', 'error');
+        }
+      } finally {
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Save Changes'; }
       }
-
-      // Reflect updated display name / campus / accent color across the user's existing items
-      posts.forEach(p => {
-        if (p.authorId === activeAccount.id) {
-          p.authorName = newName;
-          p.authorColor = newColor;
-          p.campus = newCampus;
-        }
-      });
-      comments.forEach(c => {
-        if (c.authorHandle === activeAccount.handle) {
-          c.authorName = newName;
-          c.authorColor = newColor;
-        }
-      });
-      stories.forEach(s => {
-        if (s.authorHandle === activeAccount.handle) {
-          s.authorName = newName;
-          s.authorColor = newColor;
-          s.campus = newCampus;
-        }
-      });
-
-      const pubProfile = sanitizeUserProfileObj(activeAccount, activeAccount.id);
-      if (pubProfile) {
-        liveUserDirectory[activeAccount.id] = pubProfile;
-        if (window.ecoFirebase && window.ecoFirebase.saveUserProfile) {
-          window.ecoFirebase.saveUserProfile(pubProfile);
-        }
-      }
-      saveState(); closeModal('modal-edit-profile'); renderAll();
-      showToast('Profile updated!');
     }
 
     // ==================== 14. CHROME & RIGHT CONTEXT RAIL ====================
@@ -4084,12 +4222,34 @@
       async logout() {
         try { await signOut(auth); } catch {}
       },
+      async fetchUserProfile(uid) {
+        const cleanUid = safeId(uid);
+        if (!cleanUid) return null;
+        try {
+          const uSnap = await getDoc(doc(db, "users", cleanUid));
+          if (!uSnap.exists()) return null;
+          return sanitizeUserProfileObj(uSnap.data(), cleanUid);
+        } catch (err) {
+          console.warn("Firestore fetchUserProfile skipped:", err.message);
+          return undefined;
+        }
+      },
       async savePost(postObj) {
-        if (!hasVerifiedSession()) return;
+        if (!hasVerifiedSession()) return { ok: false, error: 'Not signed in' };
         try {
           await setDoc(doc(db, "posts", safeId(postObj.id)), postObj);
+          return { ok: true };
         } catch (err) {
           console.warn("Firestore post sync skipped:", err.message);
+          return { ok: false, error: err.message };
+        }
+      },
+      async updatePostLikes(postId, likedBy) {
+        if (!hasVerifiedSession()) return;
+        try {
+          await setDoc(doc(db, "posts", safeId(postId)), { likedBy: Array.isArray(likedBy) ? likedBy : [] }, { merge: true });
+        } catch (err) {
+          console.warn("Firestore like sync skipped:", err.message);
         }
       },
       async deletePost(postId) {
@@ -4101,19 +4261,23 @@
         }
       },
       async saveComment(commentObj) {
-        if (!hasVerifiedSession()) return;
+        if (!hasVerifiedSession()) return { ok: false, error: 'Not signed in' };
         try {
           await setDoc(doc(db, "comments", safeId(commentObj.id)), commentObj);
+          return { ok: true };
         } catch (err) {
           console.warn("Firestore comment sync skipped:", err.message);
+          return { ok: false, error: err.message };
         }
       },
       async saveStory(storyObj) {
-        if (!hasVerifiedSession()) return;
+        if (!hasVerifiedSession()) return { ok: false, error: 'Not signed in' };
         try {
           await setDoc(doc(db, "stories", safeId(storyObj.id)), storyObj);
+          return { ok: true };
         } catch (err) {
           console.warn("Firestore story sync skipped:", err.message);
+          return { ok: false, error: err.message };
         }
       },
       async saveReport(reportObj) {
@@ -4125,9 +4289,9 @@
         }
       },
       async saveUserProfile(userObj) {
-        if (!hasVerifiedSession() || !auth.currentUser) return;
+        if (!hasVerifiedSession() || !auth.currentUser) return { ok: false, error: 'Not signed in' };
         const uid = safeId(userObj?.id || auth.currentUser.uid);
-        if (!uid || uid !== auth.currentUser.uid) return;
+        if (!uid || uid !== auth.currentUser.uid) return { ok: false, error: 'UID mismatch' };
         try {
           await setDoc(doc(db, "users", uid), {
             id: uid,
@@ -4142,94 +4306,150 @@
             completedTipsCount: Math.max(0, Math.min(TIPS_DATA.length, Number(userObj.completedTipsCount) || 0)),
             updatedAt: Date.now()
           }, { merge: true });
+          return { ok: true };
         } catch (err) {
           console.warn("Firestore user profile sync skipped:", err.message);
+          return { ok: false, error: err.message };
         }
       }
     };
 
-    // Authoritative Firebase Auth Session Sync (prevents localStorage session spoofing)
+    // Managed real-time Firestore listeners (re-attached cleanly after auth state resolves)
+    let activeUnsubs = [];
+    function stopCloudListeners() {
+      activeUnsubs.forEach(fn => { try { fn(); } catch {} });
+      activeUnsubs = [];
+    }
+
+    function startCloudListeners() {
+      stopCloudListeners();
+
+      // 1. Live users listener: keeps everyone's profile pictures, names, handles & cross-device account state synced
+      try {
+        const unsubUsers = onSnapshot(collection(db, "users"), (snapshot) => {
+          let changed = false;
+          snapshot.docs.forEach(d => {
+            const clean = sanitizeUserProfileObj(d.data(), d.id);
+            if (!clean || isLegacyNpcUser(clean)) return;
+            if (applyCloudProfileToLocal(clean)) changed = true;
+          });
+          if (changed) {
+            saveState();
+            renderChromeAndRail();
+            rerenderCurrentView();
+          }
+        }, (err) => console.warn("Firestore users listener:", err.message));
+        activeUnsubs.push(unsubUsers);
+      } catch (e) {
+        console.warn("Firestore users init:", e.message);
+      }
+
+      // 2. Live posts listener: merges new, updated (e.g. likes), and removed cloud posts
+      try {
+        const qPosts = query(collection(db, "posts"), orderBy("createdAt", "desc"));
+        const unsubPosts = onSnapshot(qPosts, (snapshot) => {
+          let updated = false;
+          const byId = new Map(posts.map(p => [p.id, p]));
+          snapshot.docChanges().forEach(change => {
+            if (change.type === "removed") {
+              if (byId.delete(change.doc.id)) updated = true;
+            } else {
+              const cp = sanitizePostObj({ ...change.doc.data(), id: change.doc.id });
+              if (!cp || isLegacyNpcPost(cp)) return;
+              const prev = byId.get(cp.id);
+              const prevLikes = prev ? (prev.likedBy || []).join(',') : '';
+              const nextLikes = (cp.likedBy || []).join(',');
+              if (!prev || prev.caption !== cp.caption || prevLikes !== nextLikes || prev.image !== cp.image || prev.authorName !== cp.authorName) {
+                byId.set(cp.id, cp);
+                updated = true;
+              }
+            }
+          });
+          if (updated) {
+            posts = [...byId.values()].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            saveState();
+            rerenderCurrentView();
+          }
+        }, (err) => console.warn("Firestore posts listener:", err.message));
+        activeUnsubs.push(unsubPosts);
+      } catch (e) {
+        console.warn("Firestore posts init:", e.message);
+      }
+
+      // 3. Live comments/replies listener: syncs replies from all students in real time
+      try {
+        const unsubComments = onSnapshot(collection(db, "comments"), (snapshot) => {
+          let changed = false;
+          const byId = new Map(comments.map(c => [c.id, c]));
+          snapshot.docChanges().forEach(change => {
+            if (change.type === "removed") {
+              if (byId.delete(change.doc.id)) changed = true;
+            } else {
+              const cc = sanitizeCommentObj({ ...change.doc.data(), id: change.doc.id });
+              if (!cc || LEGACY_NPC_COMMENT_IDS.has(cc.id) || LEGACY_NPC_POST_IDS.has(cc.postId) || LEGACY_NPC_HANDLES.has(String(cc.authorHandle || '').toLowerCase())) return;
+              const prev = byId.get(cc.id);
+              if (!prev || prev.text !== cc.text || prev.authorName !== cc.authorName || prev.authorHandle !== cc.authorHandle || prev.authorId !== cc.authorId) {
+                byId.set(cc.id, cc);
+                changed = true;
+              }
+            }
+          });
+          if (changed) {
+            comments = [...byId.values()].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+            saveState();
+            rerenderCurrentView();
+          }
+        }, (err) => console.warn("Firestore comments listener:", err.message));
+        activeUnsubs.push(unsubComments);
+      } catch (e) {
+        console.warn("Firestore comments init:", e.message);
+      }
+
+      // 4. Live stories listener: syncs Daily Eco-Wins across devices while preserving local seen state
+      try {
+        const unsubStories = onSnapshot(collection(db, "stories"), (snapshot) => {
+          let changed = false;
+          const byId = new Map(stories.map(s => [s.id, s]));
+          snapshot.docChanges().forEach(change => {
+            if (change.type === "removed") {
+              if (byId.delete(change.doc.id)) changed = true;
+            } else {
+              const cs = sanitizeStoryObj({ ...change.doc.data(), id: change.doc.id });
+              if (!cs || LEGACY_NPC_STORY_IDS.has(cs.id) || LEGACY_NPC_HANDLES.has(String(cs.authorHandle || '').toLowerCase())) return;
+              const prev = byId.get(cs.id);
+              const merged = { ...cs, seen: prev ? prev.seen : false };
+              if (!prev || prev.headline !== merged.headline || prev.note !== merged.note || prev.cheers !== merged.cheers || prev.image !== merged.image) {
+                byId.set(merged.id, merged);
+                changed = true;
+              }
+            }
+          });
+          if (changed) {
+            stories = [...byId.values()].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            saveState();
+            if (currentView === 'home') renderHomeFeed();
+            renderRightRail();
+          }
+        }, (err) => console.warn("Firestore stories listener:", err.message));
+        activeUnsubs.push(unsubStories);
+      } catch (e) {
+        console.warn("Firestore stories init:", e.message);
+      }
+    }
+
+    // Authoritative Firebase Auth Session Sync (prevents localStorage session spoofing & restarts listeners with active auth)
     onAuthStateChanged(auth, async (fbUser) => {
       if (fbUser && fbUser.emailVerified && isMmuEmail(fbUser.email)) {
-        try {
-          const uSnap = await getDoc(doc(db, "users", fbUser.uid));
-          if (uSnap.exists()) {
-            const clean = sanitizeUserProfileObj(uSnap.data(), fbUser.uid);
-            if (clean) liveUserDirectory[clean.id] = clean;
-          }
-        } catch {}
-        const isServerAdmin = await window.ecoFirebase.checkAdminClaim();
-        syncFirebaseUserAccount(fbUser, isServerAdmin);
+        const [isServerAdmin, cloudProfile] = await Promise.all([
+          window.ecoFirebase.checkAdminClaim(),
+          window.ecoFirebase.fetchUserProfile(fbUser.uid)
+        ]);
+        syncFirebaseUserAccount(fbUser, isServerAdmin, cloudProfile);
       } else {
-        syncFirebaseUserAccount(null, false);
+        syncFirebaseUserAccount(null, false, null);
       }
+      startCloudListeners();
     });
-
-    // Real-time Firestore listener: keeps live usernames & public profiles synced across all posts/comments/stories
-    try {
-      onSnapshot(collection(db, "users"), (snapshot) => {
-        if (snapshot.empty) return;
-        let changed = false;
-        snapshot.docs.forEach(d => {
-          const clean = sanitizeUserProfileObj(d.data(), d.id);
-          if (!clean || isLegacyNpcUser(clean)) return;
-          const prev = liveUserDirectory[clean.id];
-          if (!prev || prev.handle !== clean.handle || prev.name !== clean.name || prev.campus !== clean.campus || prev.avatarColor !== clean.avatarColor || prev.avatarImg !== clean.avatarImg || prev.focus !== clean.focus || (prev.completedTipsCount || 0) !== (clean.completedTipsCount || 0)) {
-            liveUserDirectory[clean.id] = clean;
-            changed = true;
-          }
-          // Keep matching local account & active session synced with server handle (e.g. if admin renames an offensive handle)
-          const localAcc = accounts.find(a => a.id === clean.id);
-          if (localAcc) {
-            if (localAcc.handle !== clean.handle) { localAcc.handle = clean.handle; changed = true; }
-            if (activeAccount && activeAccount.id === clean.id && activeAccount.handle !== clean.handle) {
-              activeAccount.handle = clean.handle;
-              changed = true;
-            }
-          }
-        });
-        if (changed) {
-          saveState();
-          renderChromeAndRail();
-          rerenderCurrentView();
-        }
-      }, (err) => console.warn("Firestore users listener:", err.message));
-    } catch (e) {
-      console.warn("Firestore users init:", e.message);
-    }
-
-    // Real-time Firestore listener: merges sanitized cloud posts into the live feed
-    try {
-      const qPosts = query(collection(db, "posts"), orderBy("createdAt", "desc"));
-      onSnapshot(qPosts, (snapshot) => {
-        if (snapshot.empty) return;
-        const cloudPosts = snapshot.docs.map(d => d.data());
-        const existingIds = new Set(posts.map(p => p.id));
-        let updated = false;
-        cloudPosts.forEach(rawCp => {
-          const cp = sanitizePostObj(rawCp);
-          if (cp && cp.id && !isLegacyNpcPost(cp) && !existingIds.has(cp.id)) {
-            posts.push(cp);
-            updated = true;
-          }
-        });
-        snapshot.docChanges().forEach(change => {
-          if (change.type === "removed") {
-            const removedId = change.doc.id;
-            const beforeLen = posts.length;
-            posts = posts.filter(p => p.id !== removedId);
-            if (posts.length !== beforeLen) updated = true;
-          }
-        });
-        if (updated) {
-          posts.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-          saveState();
-          rerenderCurrentView();
-        }
-      }, (err) => console.warn("Firestore listener:", err.message));
-    } catch (e) {
-      console.warn("Firestore init:", e.message);
-    }
   </script>
 </body>
 </html>
