@@ -26,97 +26,40 @@
           },
           boxShadow: {
             hairline: '0 1px 2px rgba(15, 23, 18, 0.04)',
-            elevated: '0 14px 32px -12px rgba(15, 23, 18, 0.14)',
-            float: '0 24px 48px -12px rgba(0, 0, 0, 0.36)'
+            elevated: '0 10px 30px -10px rgba(15, 23, 18, 0.10)',
+            float: '0 24px 48px -12px rgba(0, 0, 0, 0.35)'
           }
         }
       }
     };
   </script>
   <style>
-    /* ==================== MOTION TOKENS & SPRING CURVES ==================== */
+    /* ==================== MOTION TOKENS & EASING CURVES ==================== */
     :root {
       --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-      --ease-fluid: cubic-bezier(0.22, 1.18, 0.36, 1);
       --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
       --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    /* Scoped Theme Transition (only active during explicit light/dark toggle) */
-    html.theme-transitioning body,
-    html.theme-transitioning header,
-    html.theme-transitioning aside,
-    html.theme-transitioning article,
-    html.theme-transitioning button,
-    html.theme-transitioning input,
-    html.theme-transitioning textarea,
-    html.theme-transitioning select {
-      transition: background-color 240ms var(--ease-smooth), border-color 240ms var(--ease-smooth), color 240ms var(--ease-smooth);
+    /* Smooth Theme Transitions */
+    body, header, aside, main, article, button, input, textarea, select, .theme-surface {
+      transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+      transition-duration: 240ms;
+      transition-timing-function: var(--ease-smooth);
     }
 
-    /* Lightweight Frosted Glass Chrome (sticky/fixed bars & modals only) */
-    .glass-bar {
-      backdrop-filter: blur(14px) saturate(165%);
-      -webkit-backdrop-filter: blur(14px) saturate(165%);
-    }
-    .glass-backdrop {
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-    }
-
-    /* Refined Specular Surface Edge */
-    .surface-card {
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 1px 2px rgba(15, 23, 18, 0.04);
-    }
-    .dark .surface-card {
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.25);
-    }
-
-    /* Layout Containment for Silky 60fps Feed Scrolling */
-    .post-card {
-      contain: layout style;
-    }
-
-    /* GPU-Only Card Lift (fades shadow layer opacity instead of animating box-shadow) */
-    .card-lift {
-      position: relative;
-      transition: transform 320ms var(--ease-out-expo), border-color 220ms ease;
-    }
-    .card-lift::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      box-shadow: 0 16px 34px -12px rgba(15, 23, 18, 0.14);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 320ms var(--ease-out-expo);
-    }
-    .dark .card-lift::after {
-      box-shadow: 0 18px 36px -12px rgba(0, 0, 0, 0.48);
-    }
-    .card-lift:hover {
-      transform: translateY(-3px);
-    }
-    .card-lift:hover::after {
-      opacity: 1;
-    }
-
-    /* Tactile Spring Micro-Press */
+    /* Tactile Micro-Press & Card Lift */
     .btn-press {
-      transition: transform 220ms var(--ease-spring), background-color 180ms ease, border-color 180ms ease, color 180ms ease;
-    }
-    .btn-press:hover {
-      transform: translateY(-0.5px);
+      transition: transform 160ms var(--ease-spring), background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
     }
     .btn-press:active {
-      transform: scale(0.955);
+      transform: scale(0.965);
     }
-
-    /* Sliding Desktop Sidebar Indicator */
-    #nav-active-pill {
-      transition: transform 360ms var(--ease-fluid), height 260ms var(--ease-out-expo), opacity 200ms ease;
-      will-change: transform;
+    .card-lift {
+      transition: transform 280ms var(--ease-out-expo), box-shadow 280ms var(--ease-out-expo), border-color 220ms ease;
+    }
+    .card-lift:hover {
+      transform: translateY(-2px);
     }
 
     /* Botanical Pattern */
@@ -125,16 +68,16 @@
       background-size: 16px 16px;
     }
 
-    /* Fluid View Entrance (GPU transform + opacity) */
+    /* View Cross-Fade + Gentle Upward Slide */
     @keyframes viewEnter {
-      from { opacity: 0; transform: translateY(14px) scale(0.992); }
-      to   { opacity: 1; transform: translateY(0) scale(1); }
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
     }
     .animate-view-enter {
       animation: viewEnter 380ms var(--ease-out-expo) both;
     }
 
-    /* Crisp Staggered Card Entrance */
+    /* Staggered Card Entrance */
     @keyframes staggerIn {
       from { opacity: 0; transform: translateY(14px) scale(0.985); }
       to   { opacity: 1; transform: translateY(0) scale(1); }
@@ -144,51 +87,20 @@
       animation-delay: var(--stagger-delay, 0ms);
     }
 
-    /* Smooth Card Exit (for Delete / Unsave) */
-    .card-exit {
-      pointer-events: none;
-      transition: transform 240ms var(--ease-out-expo), opacity 220ms ease;
-      opacity: 0 !important;
-      transform: scale(0.96) translateY(-6px) !important;
-    }
-
-    /* Isolated GPU-Composited Rotating Story Ring */
+    /* Rotating Botanical Story Ring */
     @keyframes storyRingSpin {
       from { transform: rotate(0deg); }
       to   { transform: rotate(360deg); }
     }
     .story-ring-unseen {
       background: conic-gradient(from 0deg, #10B981, #84CC16, #14B8A6, #34D399, #10B981);
-      animation: storyRingSpin 9s linear infinite;
-      will-change: transform;
-      contain: strict;
-    }
-    .group:hover .story-ring-unseen {
-      animation-duration: 3.2s;
-    }
-
-    /* Smooth 60fps Story Segment Progress */
-    @keyframes storyProgress {
-      from { transform: scaleX(0); }
-      to   { transform: scaleX(1); }
-    }
-    .story-seg-active {
-      transform-origin: left center;
-      animation: storyProgress 5.2s linear forwards;
-      will-change: transform;
-    }
-
-    /* Smooth GPU Progress Bars (scaleX instead of width) */
-    .gpu-bar {
-      transform-origin: left center;
-      transition: transform 560ms var(--ease-out-expo);
-      will-change: transform;
+      animation: storyRingSpin 7s linear infinite;
     }
 
     /* Cheer Pop, Ripple & Sparks */
     @keyframes cheerPop {
       0%   { transform: scale(1); }
-      35%  { transform: scale(1.42) rotate(-10deg); }
+      35%  { transform: scale(1.42) rotate(-8deg); }
       70%  { transform: scale(0.9) rotate(4deg); }
       100% { transform: scale(1) rotate(0deg); }
     }
@@ -197,7 +109,7 @@
     }
     @keyframes rippleOut {
       0%   { transform: scale(0.4); opacity: 0.85; }
-      100% { transform: scale(2.35); opacity: 0; }
+      100% { transform: scale(2.4); opacity: 0; }
     }
     .cheer-ripple {
       position: absolute;
@@ -205,7 +117,7 @@
       border-radius: 9999px;
       border: 2px solid #10B981;
       pointer-events: none;
-      animation: rippleOut 480ms var(--ease-out-expo) forwards;
+      animation: rippleOut 520ms var(--ease-out-expo) forwards;
     }
     @keyframes sparkOut {
       0%   { transform: translate(-50%, -50%) rotate(var(--ang)) translateY(0) scale(1); opacity: 1; }
@@ -219,18 +131,18 @@
       height: 5px;
       border-radius: 9999px;
       pointer-events: none;
-      animation: sparkOut 520ms var(--ease-out-expo) forwards;
+      animation: sparkOut 560ms var(--ease-out-expo) forwards;
     }
 
     /* Double-Tap Overlay Burst */
     @keyframes doubleTapBurst {
-      0%   { opacity: 0; transform: scale(0.25) rotate(-14deg); }
+      0%   { opacity: 0; transform: scale(0.3) rotate(-12deg); }
       35%  { opacity: 1; transform: scale(1.18) rotate(4deg); }
-      65%  { opacity: 1; transform: scale(0.95) rotate(0deg); }
-      100% { opacity: 0; transform: scale(1.3) translateY(-12px); }
+      65%  { opacity: 1; transform: scale(0.96) rotate(0deg); }
+      100% { opacity: 0; transform: scale(1.32) translateY(-10px); }
     }
     .animate-double-tap {
-      animation: doubleTapBurst 720ms var(--ease-spring) forwards;
+      animation: doubleTapBurst 760ms var(--ease-spring) forwards;
     }
 
     /* Bookmark Elastic Vertical Bounce */
@@ -249,7 +161,7 @@
       display: grid;
       grid-template-rows: 0fr;
       opacity: 0;
-      transition: grid-template-rows 300ms var(--ease-out-expo), opacity 220ms ease;
+      transition: grid-template-rows 320ms var(--ease-out-expo), opacity 240ms ease;
     }
     .comments-drawer.is-open {
       grid-template-rows: 1fr;
@@ -259,59 +171,75 @@
       overflow: hidden;
     }
     @keyframes newCommentSlide {
-      0%   { opacity: 0; transform: translateY(10px) scale(0.98); background-color: rgba(16, 185, 129, 0.22); }
-      100% { opacity: 1; transform: translateY(0) scale(1); background-color: transparent; }
+      0%   { opacity: 0; transform: translateY(8px); background-color: rgba(16, 185, 129, 0.20); }
+      100% { opacity: 1; transform: translateY(0); background-color: transparent; }
     }
     .animate-new-comment {
-      animation: newCommentSlide 760ms var(--ease-out-expo) both;
+      animation: newCommentSlide 900ms var(--ease-out-expo) both;
     }
 
-    /* Leaderboard Podium Choreography (GPU transform only) */
+    /* Progress Bar Travelling Shimmer Sheen */
+    .progress-shimmer {
+      position: relative;
+      overflow: hidden;
+    }
+    .progress-shimmer::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.38) 50%, transparent 100%);
+      transform: translateX(-100%);
+      animation: shimmerSweep 2.4s var(--ease-smooth) infinite;
+    }
+    @keyframes shimmerSweep {
+      0%   { transform: translateX(-100%); }
+      60%, 100% { transform: translateX(120%); }
+    }
+
+    /* Leaderboard Podium Choreography */
     @keyframes podiumRise {
-      from { opacity: 0; transform: translateY(28px) scaleY(0.84); }
+      from { opacity: 0; transform: translateY(28px) scaleY(0.85); }
       to   { opacity: 1; transform: translateY(0) scaleY(1); }
     }
     .animate-podium {
       transform-origin: bottom center;
-      animation: podiumRise 560ms var(--ease-spring) both;
+      animation: podiumRise 580ms var(--ease-spring) both;
     }
     @keyframes crownFloat {
-      0%, 100% { transform: translateY(0) rotate(-2deg); }
-      50%      { transform: translateY(-5px) rotate(2deg); }
+      0%, 100% { transform: translateY(0); filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.55)); }
+      50%      { transform: translateY(-4px); filter: drop-shadow(0 0 12px rgba(52, 211, 153, 0.75)); }
     }
     .animate-crown-float {
-      filter: drop-shadow(0 2px 6px rgba(251, 191, 36, 0.5));
       animation: crownFloat 2.8s ease-in-out infinite;
-      will-change: transform;
     }
 
     /* Floating Story Cheers */
     @keyframes floatCheerUp {
-      0%   { opacity: 0; transform: translate(0, 0) scale(0.45); }
-      18%  { opacity: 1; transform: translate(var(--dx1), -34px) scale(1.15); }
-      100% { opacity: 0; transform: translate(var(--dx2), -250px) scale(0.82) rotate(var(--rot)); }
+      0%   { opacity: 0; transform: translate(0, 0) scale(0.5); }
+      15%  { opacity: 1; transform: translate(var(--dx1), -30px) scale(1.1); }
+      100% { opacity: 0; transform: translate(var(--dx2), -240px) scale(0.85) rotate(var(--rot)); }
     }
     .story-float-cheer {
       position: absolute;
       bottom: 72px;
       right: 28px;
       pointer-events: none;
-      animation: floatCheerUp 1.3s var(--ease-out-expo) forwards;
+      animation: floatCheerUp 1.35s var(--ease-out-expo) forwards;
     }
 
     /* Eco-Confetti Leaf/Dot Burst */
     @keyframes confettiBurst {
       0%   { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); }
-      100% { opacity: 0; transform: translate(var(--tx), var(--ty)) rotate(var(--tr)) scale(0.35); }
+      100% { opacity: 0; transform: translate(var(--tx), var(--ty)) rotate(var(--tr)) scale(0.4); }
     }
     .eco-confetti {
       position: fixed;
       z-index: 90;
       pointer-events: none;
-      animation: confettiBurst 1.05s var(--ease-out-expo) forwards;
+      animation: confettiBurst 1.15s var(--ease-out-expo) forwards;
     }
 
-    /* SVG Checkmark Stroke Draw & GPU Tip Completion Pop */
+    /* SVG Checkmark Stroke Draw & Emerald Pulse */
     @keyframes checkDraw {
       from { stroke-dashoffset: 24; }
       to   { stroke-dashoffset: 0; }
@@ -320,13 +248,12 @@
       stroke-dasharray: 24;
       animation: checkDraw 360ms var(--ease-out-expo) forwards;
     }
-    @keyframes tipCompletePop {
-      0%   { transform: scale(1); }
-      40%  { transform: scale(1.022); }
-      100% { transform: scale(1); }
+    @keyframes tipPulse {
+      0%   { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45); }
+      100% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
     }
-    .animate-tip-pop {
-      animation: tipCompletePop 380ms var(--ease-spring);
+    .animate-tip-pulse {
+      animation: tipPulse 650ms var(--ease-out-expo);
     }
 
     /* Daily Spotlight Shuffle & Icon Spin */
@@ -338,62 +265,52 @@
       animation: spin360 480ms var(--ease-spring);
     }
     .spotlight-fade {
-      transition: opacity 200ms ease, transform 260ms var(--ease-out-expo);
+      transition: opacity 200ms ease, transform 240ms var(--ease-out-expo);
     }
     .spotlight-out {
       opacity: 0;
-      transform: translateY(-8px) scale(0.99);
+      transform: translateY(-6px);
     }
 
-    /* Modals: Liquid Spring Scale + Backdrop Fade */
+    /* Modals Backdrop + Spring Scale/Slide */
     @keyframes backdropIn  { from { opacity: 0; } to { opacity: 1; } }
     @keyframes backdropOut { from { opacity: 1; } to { opacity: 0; } }
-    @keyframes modalPanelIn  { from { opacity: 0; transform: scale(0.92) translateY(18px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+    @keyframes modalPanelIn  { from { opacity: 0; transform: scale(0.94) translateY(14px); } to { opacity: 1; transform: scale(1) translateY(0); } }
     @keyframes modalPanelOut { from { opacity: 1; transform: scale(1) translateY(0); } to { opacity: 0; transform: scale(0.95) translateY(10px); } }
-    .modal-backdrop-in  { animation: backdropIn 220ms var(--ease-out-expo) forwards; }
+    .modal-backdrop-in  { animation: backdropIn 220ms ease forwards; }
     .modal-backdrop-out { animation: backdropOut 180ms ease forwards; }
-    .modal-panel-in     { animation: modalPanelIn 360ms var(--ease-spring) forwards; }
+    .modal-panel-in     { animation: modalPanelIn 320ms var(--ease-spring) forwards; }
     .modal-panel-out    { animation: modalPanelOut 180ms ease forwards; }
 
-    /* EcoCompressEngine Animated Wave Bar (only rendered while compressing) */
+    /* EcoCompressEngine Animated Wave Bar */
     @keyframes compressWave {
-      0%   { transform: translateX(-100%); }
-      100% { transform: translateX(100%); }
+      0%   { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
     }
     .compress-wave-bar {
-      background: linear-gradient(90deg, transparent 0%, #34D399 45%, #84CC16 65%, transparent 100%);
-      animation: compressWave 0.95s ease-in-out infinite;
-      will-change: transform;
+      background: linear-gradient(90deg, #14532D 0%, #34D399 45%, #84CC16 55%, #14532D 100%);
+      background-size: 200% 100%;
+      animation: compressWave 1.1s linear infinite;
     }
 
     /* Theme Toggle 180deg Morph */
     @keyframes themeMorph {
-      0%   { transform: rotate(-180deg) scale(0.55); opacity: 0.35; }
+      0%   { transform: rotate(-180deg) scale(0.6); opacity: 0.4; }
       100% { transform: rotate(0deg) scale(1); opacity: 1; }
     }
     .animate-theme-morph {
-      animation: themeMorph 400ms var(--ease-spring) both;
+      animation: themeMorph 380ms var(--ease-spring) both;
     }
 
-    /* Elastic Toast + GPU Countdown Bar */
-    @keyframes toastIn  { from { opacity: 0; transform: translateY(20px) scale(0.9); } to { opacity: 1; transform: translateY(0) scale(1); } }
-    @keyframes toastOut { from { opacity: 1; transform: translateY(0) scale(1); } to { opacity: 0; transform: translateY(10px) scale(0.94); } }
+    /* Elastic Toast + Countdown Bar */
+    @keyframes toastIn  { from { opacity: 0; transform: translateY(18px) scale(0.92); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes toastOut { from { opacity: 1; transform: translateY(0) scale(1); } to { opacity: 0; transform: translateY(12px) scale(0.94); } }
     @keyframes toastBar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
-    .toast-enter { animation: toastIn 360ms var(--ease-spring) forwards; }
+    .toast-enter { animation: toastIn 340ms var(--ease-spring) forwards; }
     .toast-exit  { animation: toastOut 220ms ease forwards; }
     .toast-countdown {
       transform-origin: left center;
-      animation: toastBar 3.1s linear forwards;
-    }
-
-    /* Live Dot Soft GPU Pulse (opacity + transform only) */
-    @keyframes livePulse {
-      0%, 100% { transform: scale(1); opacity: 1; }
-      50%      { transform: scale(1.35); opacity: 0.55; }
-    }
-    .live-dot {
-      animation: livePulse 2.2s ease-in-out infinite;
-      will-change: transform, opacity;
+      animation: toastBar 3.2s linear forwards;
     }
 
     /* Hide Scrollbar Utility */
@@ -414,7 +331,7 @@
 <body class="bg-canvas-light dark:bg-canvas-dark text-slate-800 dark:text-slate-100 font-sans antialiased min-h-screen selection:bg-emerald-200 dark:selection:bg-emerald-900">
 
   <!-- ==================== FROSTED MOBILE HEADER ==================== -->
-  <header class="lg:hidden sticky top-0 z-30 bg-surface-light/85 dark:bg-surface-dark/85 glass-bar border-b border-hairline-light/80 dark:border-hairline-dark/80 px-4 h-14 flex items-center justify-between">
+  <header class="lg:hidden sticky top-0 z-30 bg-surface-light/85 dark:bg-surface-dark/85 backdrop-blur-md border-b border-hairline-light dark:border-hairline-dark px-4 h-14 flex items-center justify-between">
     <button onclick="switchView('home')" class="flex items-center gap-2 btn-press">
       <span class="w-8 h-8 rounded-xl bg-forest dark:bg-forest-bright/20 text-white dark:text-forest-bright flex items-center justify-center shadow-sm" id="mobile-logo-slot"></span>
       <div class="text-left leading-tight">
@@ -423,7 +340,7 @@
       </div>
     </button>
     <div class="flex items-center gap-2">
-      <button onclick="toggleTheme()" aria-label="Toggle theme" class="w-9 h-9 rounded-xl bg-canvas-light/90 dark:bg-canvas-dark/90 border border-hairline-light dark:border-hairline-dark flex items-center justify-center text-slate-600 dark:text-slate-300 btn-press">
+      <button onclick="toggleTheme()" aria-label="Toggle theme" class="w-9 h-9 rounded-xl bg-canvas-light dark:bg-canvas-dark border border-hairline-light dark:border-hairline-dark flex items-center justify-center text-slate-600 dark:text-slate-300 btn-press">
         <span id="mobile-theme-icon" class="inline-icon" data-icon="moon"></span>
       </button>
       <button onclick="openCreatePostModal()" class="px-3 py-1.5 rounded-xl bg-forest hover:bg-forest-mid dark:bg-forest-bright dark:text-slate-950 text-white font-display font-bold text-xs flex items-center gap-1.5 shadow-sm btn-press">
@@ -441,36 +358,35 @@
       <div class="space-y-6">
         <!-- Brand Mark -->
         <button onclick="switchView('home')" class="flex items-center gap-3 px-2 group btn-press">
-          <div id="desktop-logo-slot" class="w-10 h-10 rounded-2xl bg-forest dark:bg-forest-bright/15 text-white dark:text-forest-bright flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform duration-300"></div>
+          <div id="desktop-logo-slot" class="w-10 h-10 rounded-2xl bg-forest dark:bg-forest-bright/15 text-white dark:text-forest-bright flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform"></div>
           <div class="text-left">
             <div class="font-display font-extrabold text-lg tracking-tight text-slate-900 dark:text-white leading-none">EcoMMU</div>
             <div class="text-[11px] font-semibold text-forest-mid dark:text-emerald-400 mt-1">MMU 3Rs Community</div>
           </div>
         </button>
 
-        <!-- Primary Navigation with Sliding Spring Pill -->
-        <nav id="desktop-nav" class="relative space-y-1">
-          <div id="nav-active-pill" class="pointer-events-none absolute left-0 right-0 top-0 rounded-xl bg-sage-subtle dark:bg-sage-dark border border-emerald-200/70 dark:border-emerald-800/50 opacity-0"></div>
-          <button onclick="switchView('home')" id="nav-home" class="nav-btn relative z-10 w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-display font-bold text-sm btn-press">
+        <!-- Primary Navigation -->
+        <nav class="space-y-1">
+          <button onclick="switchView('home')" id="nav-home" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-display font-bold text-sm btn-press">
             <span class="inline-icon" data-icon="home"></span>
             <span>Home Feed</span>
           </button>
-          <button onclick="switchView('tips')" id="nav-tips" class="nav-btn relative z-10 w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl font-display font-bold text-sm btn-press">
+          <button onclick="switchView('tips')" id="nav-tips" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl font-display font-bold text-sm btn-press">
             <span class="flex items-center gap-3">
               <span class="inline-icon" data-icon="sparkles"></span>
               <span>3R Tips Hub</span>
             </span>
             <span class="px-1.5 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-900/60 text-forest dark:text-emerald-300 text-[10px] font-extrabold">NEW</span>
           </button>
-          <button onclick="switchView('explore')" id="nav-explore" class="nav-btn relative z-10 w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-display font-bold text-sm btn-press">
+          <button onclick="switchView('explore')" id="nav-explore" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-display font-bold text-sm btn-press">
             <span class="inline-icon" data-icon="compass"></span>
             <span>Explore</span>
           </button>
-          <button onclick="switchView('leaderboard')" id="nav-leaderboard" class="nav-btn relative z-10 w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-display font-bold text-sm btn-press">
+          <button onclick="switchView('leaderboard')" id="nav-leaderboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-display font-bold text-sm btn-press">
             <span class="inline-icon" data-icon="trophy"></span>
             <span>Leaderboard</span>
           </button>
-          <button onclick="switchView('profile')" id="nav-profile" class="nav-btn relative z-10 w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-display font-bold text-sm btn-press">
+          <button onclick="switchView('profile')" id="nav-profile" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-display font-bold text-sm btn-press">
             <span class="inline-icon" data-icon="user"></span>
             <span>Profile</span>
           </button>
@@ -485,24 +401,24 @@
 
       <!-- Bottom Utility: Theme Toggle + Account Card -->
       <div class="space-y-3">
-        <button onclick="toggleTheme()" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-surface-light dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark hover:border-forest-mid/50 text-xs font-display font-bold text-slate-600 dark:text-slate-300 surface-card btn-press">
+        <button onclick="toggleTheme()" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-surface-light dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark hover:border-forest-mid/50 text-xs font-display font-bold text-slate-600 dark:text-slate-300 btn-press">
           <span class="flex items-center gap-2.5">
             <span id="desktop-theme-icon" class="inline-icon" data-icon="moon"></span>
             <span id="desktop-theme-label">Dark Mode</span>
           </span>
           <span class="text-[10px] text-slate-400">Toggle</span>
         </button>
-        <div id="sidebar-account-card" class="p-3 rounded-2xl bg-surface-light dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark surface-card"></div>
+        <div id="sidebar-account-card" class="p-3 rounded-2xl bg-surface-light dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark shadow-hairline"></div>
       </div>
     </aside>
 
     <!-- CENTER STAGE (680px social / 840px Tips Hub) -->
-    <main id="center-stage" class="w-full max-w-[680px] min-w-0 space-y-5">
+    <main id="center-stage" class="w-full max-w-[680px] min-w-0 space-y-5 transition-all duration-300">
 
       <!-- ==================== VIEW 1: HOME FEED ==================== -->
       <section id="view-home" class="space-y-5">
         <!-- Daily Eco-Wins Stories Bar -->
-        <div class="bg-surface-light dark:bg-surface-dark rounded-2xl border border-hairline-light dark:border-hairline-dark p-4 surface-card">
+        <div class="bg-surface-light dark:bg-surface-dark rounded-2xl border border-hairline-light dark:border-hairline-dark p-4 shadow-hairline">
           <div class="flex items-center justify-between mb-3">
             <h2 class="font-display font-bold text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">Daily Eco-Wins · MMU</h2>
             <span class="text-[11px] font-medium text-forest-mid dark:text-emerald-400">Tap to view</span>
@@ -511,7 +427,7 @@
         </div>
 
         <!-- Quick Post Composer Trigger -->
-        <div class="bg-surface-light dark:bg-surface-dark rounded-2xl border border-hairline-light dark:border-hairline-dark p-4 surface-card flex items-center gap-3">
+        <div class="bg-surface-light dark:bg-surface-dark rounded-2xl border border-hairline-light dark:border-hairline-dark p-4 shadow-hairline flex items-center gap-3">
           <div id="quick-composer-avatar" class="w-10 h-10 shrink-0"></div>
           <button onclick="openCreatePostModal()" class="flex-1 text-left px-4 py-2.5 rounded-xl bg-canvas-light dark:bg-canvas-dark border border-hairline-light dark:border-hairline-dark hover:border-forest-mid/50 text-sm text-slate-500 dark:text-slate-400 btn-press">
             Share your 3R win on campus today...
@@ -525,7 +441,7 @@
         <!-- Category & Campus Filter Pills -->
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div id="feed-cat-pills" class="flex items-center gap-1.5 flex-wrap"></div>
-          <div id="feed-campus-pills" class="inline-flex p-1 rounded-xl bg-surface-light dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark surface-card"></div>
+          <div id="feed-campus-pills" class="inline-flex p-1 rounded-xl bg-surface-light dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark"></div>
         </div>
 
         <!-- Posts Feed List -->
@@ -536,18 +452,18 @@
       <section id="view-tips" class="hidden space-y-5">
         <!-- Header & Live KPI Row -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-          <div class="bg-surface-light dark:bg-surface-dark rounded-2xl border border-hairline-light dark:border-hairline-dark p-4 surface-card card-lift">
+          <div class="bg-surface-light dark:bg-surface-dark rounded-2xl border border-hairline-light dark:border-hairline-dark p-4 shadow-hairline card-lift">
             <div class="text-[11px] font-display font-bold uppercase tracking-wider text-slate-400">Tips Completed</div>
             <div class="mt-1.5 flex items-baseline gap-1.5">
               <span id="kpi-tips-done" class="font-display font-extrabold text-2xl text-slate-900 dark:text-white">0</span>
               <span class="text-xs font-semibold text-slate-400">/ 12 habits</span>
             </div>
             <div class="mt-2.5 w-full h-1.5 rounded-full bg-canvas-light dark:bg-canvas-dark overflow-hidden">
-              <div id="kpi-tips-bar" class="w-full h-full bg-forest-mid dark:bg-forest-bright rounded-full gpu-bar" style="transform:scaleX(0)"></div>
+              <div id="kpi-tips-bar" class="h-full bg-forest-mid dark:bg-forest-bright rounded-full progress-shimmer transition-all duration-700" style="width:0%"></div>
             </div>
           </div>
 
-          <div class="bg-surface-light dark:bg-surface-dark rounded-2xl border border-hairline-light dark:border-hairline-dark p-4 surface-card card-lift">
+          <div class="bg-surface-light dark:bg-surface-dark rounded-2xl border border-hairline-light dark:border-hairline-dark p-4 shadow-hairline card-lift">
             <div class="text-[11px] font-display font-bold uppercase tracking-wider text-slate-400">Est. Weekly Waste Saved</div>
             <div class="mt-1.5 flex items-baseline gap-1.5">
               <span id="kpi-waste-saved" class="font-display font-extrabold text-2xl text-forest dark:text-emerald-400">0.0</span>
@@ -556,7 +472,7 @@
             <p class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">Based on your active campus habits</p>
           </div>
 
-          <div class="bg-surface-light dark:bg-surface-dark rounded-2xl border border-hairline-light dark:border-hairline-dark p-4 surface-card card-lift">
+          <div class="bg-surface-light dark:bg-surface-dark rounded-2xl border border-hairline-light dark:border-hairline-dark p-4 shadow-hairline card-lift">
             <div class="text-[11px] font-display font-bold uppercase tracking-wider text-slate-400">Eco-Habit Mastery</div>
             <div class="mt-1.5 flex items-center gap-2">
               <span id="kpi-mastery-badge" class="font-display font-extrabold text-xl text-slate-900 dark:text-white">Seedling</span>
@@ -570,8 +486,8 @@
           <div class="absolute inset-0 botanical-pattern opacity-40 pointer-events-none"></div>
           <div class="relative z-10 space-y-3">
             <div class="flex items-center justify-between gap-2 flex-wrap">
-              <span class="px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-display font-bold uppercase tracking-wider">Daily MMU 3R Spotlight</span>
-              <button onclick="shuffleSpotlightTip()" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-display font-bold flex items-center gap-1.5 btn-press">
+              <span class="px-2.5 py-1 rounded-full bg-white/15 backdrop-blur-sm text-[11px] font-display font-bold uppercase tracking-wider">Daily MMU 3R Spotlight</span>
+              <button onclick="shuffleSpotlightTip()" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-sm text-xs font-display font-bold flex items-center gap-1.5 btn-press">
                 <span id="shuffle-tip-icon" class="inline-icon" data-icon="refresh"></span>
                 <span>Shuffle Tip</span>
               </button>
@@ -588,7 +504,7 @@
         </div>
 
         <!-- 3R Hierarchy Progress -->
-        <div class="bg-surface-light dark:bg-surface-dark rounded-2xl border border-hairline-light dark:border-hairline-dark p-5 surface-card space-y-3.5">
+        <div class="bg-surface-light dark:bg-surface-dark rounded-2xl border border-hairline-light dark:border-hairline-dark p-5 shadow-hairline space-y-3.5">
           <div class="flex items-center justify-between">
             <h3 class="font-display font-extrabold text-sm text-slate-900 dark:text-white">The 3R Priority Hierarchy</h3>
             <span class="text-[11px] font-medium text-slate-400">Reduce first · Reuse second · Recycle last</span>
@@ -601,7 +517,7 @@
           <div id="tips-filter-pills" class="flex items-center gap-1.5 flex-wrap"></div>
           <div class="relative sm:w-60">
             <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 inline-icon" data-icon="search"></span>
-            <input id="tips-search-input" oninput="debouncedTipsSearch()" type="text" placeholder="Search MMU tips..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-surface-light dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark text-xs focus:outline-none focus:ring-2 focus:ring-forest-bright/40" />
+            <input id="tips-search-input" oninput="renderTipsHub()" type="text" placeholder="Search MMU tips..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-surface-light dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark text-xs focus:outline-none focus:ring-2 focus:ring-forest-bright/40" />
           </div>
         </div>
 
@@ -609,7 +525,7 @@
         <div id="tips-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
 
         <!-- Malaysian 3-Bin Recycling Guide -->
-        <div class="bg-surface-light dark:bg-surface-dark rounded-2xl border border-hairline-light dark:border-hairline-dark p-5 surface-card space-y-4">
+        <div class="bg-surface-light dark:bg-surface-dark rounded-2xl border border-hairline-light dark:border-hairline-dark p-5 shadow-hairline space-y-4">
           <div class="flex items-center justify-between flex-wrap gap-2">
             <div>
               <h3 class="font-display font-extrabold text-sm text-slate-900 dark:text-white">Malaysian Campus 3-Bin Sorting Guide</h3>
@@ -645,10 +561,10 @@
 
       <!-- ==================== VIEW 3: EXPLORE ==================== -->
       <section id="view-explore" class="hidden space-y-5">
-        <div class="bg-surface-light dark:bg-surface-dark rounded-2xl border border-hairline-light dark:border-hairline-dark p-4 surface-card space-y-3.5">
+        <div class="bg-surface-light dark:bg-surface-dark rounded-2xl border border-hairline-light dark:border-hairline-dark p-4 shadow-hairline space-y-3.5">
           <div class="relative">
             <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 inline-icon" data-icon="search"></span>
-            <input id="explore-search-input" oninput="debouncedExploreSearch()" type="text" placeholder="Search MMU posts, students, or #hashtags..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-canvas-light dark:bg-canvas-dark border border-hairline-light dark:border-hairline-dark text-sm focus:outline-none focus:ring-2 focus:ring-forest-bright/40" />
+            <input id="explore-search-input" oninput="renderExplore()" type="text" placeholder="Search MMU posts, students, or #hashtags..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-canvas-light dark:bg-canvas-dark border border-hairline-light dark:border-hairline-dark text-sm focus:outline-none focus:ring-2 focus:ring-forest-bright/40" />
           </div>
           <div class="flex items-center gap-2 flex-wrap">
             <span class="text-[11px] font-display font-bold text-slate-400 uppercase tracking-wider">Trending:</span>
@@ -670,20 +586,20 @@
             <h2 class="font-display font-extrabold text-xl text-slate-900 dark:text-white">MMU Eco-Champions</h2>
             <p class="text-xs text-slate-500 dark:text-slate-400">Points earned from 3R posts (+20 pts) and completed tips (+10 pts)</p>
           </div>
-          <div id="lb-campus-tabs" class="inline-flex p-1 rounded-xl bg-surface-light dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark surface-card"></div>
+          <div id="lb-campus-tabs" class="inline-flex p-1 rounded-xl bg-surface-light dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark"></div>
         </div>
 
         <!-- Choreographed 1st / 2nd / 3rd Podium -->
         <div id="lb-podium" class="grid grid-cols-3 gap-3 items-end pt-4"></div>
 
         <!-- Full Ranked List -->
-        <div id="lb-list" class="bg-surface-light dark:bg-surface-dark rounded-2xl border border-hairline-light dark:border-hairline-dark divide-y divide-hairline-light dark:divide-hairline-dark surface-card overflow-hidden"></div>
+        <div id="lb-list" class="bg-surface-light dark:bg-surface-dark rounded-2xl border border-hairline-light dark:border-hairline-dark divide-y divide-hairline-light dark:divide-hairline-dark shadow-hairline overflow-hidden"></div>
       </section>
 
       <!-- ==================== VIEW 5: PROFILE ==================== -->
       <section id="view-profile" class="hidden space-y-5">
         <!-- Logged-Out Prompt -->
-        <div id="profile-guest-state" class="hidden bg-surface-light dark:bg-surface-dark rounded-2xl border border-hairline-light dark:border-hairline-dark p-8 text-center space-y-4 surface-card">
+        <div id="profile-guest-state" class="hidden bg-surface-light dark:bg-surface-dark rounded-2xl border border-hairline-light dark:border-hairline-dark p-8 text-center space-y-4 shadow-hairline">
           <div class="w-14 h-14 mx-auto rounded-2xl bg-sage-subtle dark:bg-sage-dark text-forest dark:text-emerald-400 flex items-center justify-center">
             <span class="inline-icon" data-icon="user"></span>
           </div>
@@ -699,7 +615,7 @@
 
         <!-- Logged-In Profile -->
         <div id="profile-auth-state" class="hidden space-y-5">
-          <div class="bg-surface-light dark:bg-surface-dark rounded-2xl border border-hairline-light dark:border-hairline-dark p-5 surface-card space-y-4">
+          <div class="bg-surface-light dark:bg-surface-dark rounded-2xl border border-hairline-light dark:border-hairline-dark p-5 shadow-hairline space-y-4">
             <div class="flex items-start justify-between gap-3 flex-wrap">
               <div class="flex items-center gap-4">
                 <div id="prof-avatar-slot" class="w-16 h-16 shrink-0 rounded-full overflow-hidden ring-2 ring-forest-mid/30"></div>
@@ -744,11 +660,11 @@
     <!-- RIGHT CONTEXT RAIL (DESKTOP) -->
     <aside class="hidden xl:flex flex-col w-72 shrink-0 sticky top-6 h-[calc(100vh-3rem)] space-y-4 overflow-y-auto no-scrollbar">
       <!-- Live MMU Campus Impact Card -->
-      <div class="bg-surface-light dark:bg-surface-dark rounded-2xl border border-hairline-light dark:border-hairline-dark p-4 surface-card space-y-3.5">
+      <div class="bg-surface-light dark:bg-surface-dark rounded-2xl border border-hairline-light dark:border-hairline-dark p-4 shadow-hairline space-y-3.5">
         <div class="flex items-center justify-between">
           <h3 class="font-display font-extrabold text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">Live MMU Impact</h3>
           <span class="flex items-center gap-1.5 text-[10px] font-bold text-forest-mid dark:text-emerald-400">
-            <span class="w-2 h-2 rounded-full bg-emerald-500 live-dot"></span>Live
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>Live
           </span>
         </div>
         <div class="flex items-baseline justify-between">
@@ -759,14 +675,15 @@
           <span class="px-2 py-1 rounded-lg bg-sage-subtle dark:bg-sage-dark text-forest dark:text-emerald-300 text-[10px] font-display font-bold">Term 2026</span>
         </div>
 
-        <!-- Cyberjaya vs Melaka Participation Bar (GPU scaleX) -->
+        <!-- Cyberjaya vs Melaka Participation Bar -->
         <div class="space-y-1.5">
           <div class="flex items-center justify-between text-[11px] font-semibold">
             <span class="text-forest dark:text-emerald-400">Cyberjaya <span id="rail-cyb-pct">50%</span></span>
             <span class="text-teal-700 dark:text-teal-400">Melaka <span id="rail-mel-pct">50%</span></span>
           </div>
-          <div class="relative w-full h-2 rounded-full bg-teal-500/85 overflow-hidden">
-            <div id="rail-cyb-bar" class="absolute inset-0 bg-forest-mid dark:bg-emerald-400 gpu-bar" style="transform:scaleX(0.5)"></div>
+          <div class="w-full h-2 rounded-full bg-teal-600/25 dark:bg-teal-900/50 overflow-hidden flex">
+            <div id="rail-cyb-bar" class="h-full bg-forest-mid dark:bg-emerald-400 progress-shimmer transition-all duration-700" style="width: 50%"></div>
+            <div id="rail-mel-bar" class="h-full bg-teal-500 transition-all duration-700" style="width: 50%"></div>
           </div>
         </div>
 
@@ -787,19 +704,19 @@
       </div>
 
       <!-- Weekly Campus Challenge Card -->
-      <div class="bg-surface-light dark:bg-surface-dark rounded-2xl border border-hairline-light dark:border-hairline-dark p-4 surface-card space-y-2.5">
+      <div class="bg-surface-light dark:bg-surface-dark rounded-2xl border border-hairline-light dark:border-hairline-dark p-4 shadow-hairline space-y-2.5">
         <div class="flex items-center justify-between">
           <span class="font-display font-extrabold text-xs text-slate-900 dark:text-white">Weekly Challenge</span>
           <span id="rail-ch-pct" class="text-[11px] font-display font-bold text-forest-mid dark:text-emerald-400">0%</span>
         </div>
         <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">Zero Single-Use Week: Reach 25 campus eco-posts together!</p>
         <div class="w-full h-2 rounded-full bg-canvas-light dark:bg-canvas-dark overflow-hidden">
-          <div id="rail-ch-bar" class="w-full h-full bg-gradient-to-r from-forest-mid to-forest-bright rounded-full gpu-bar" style="transform:scaleX(0)"></div>
+          <div id="rail-ch-bar" class="h-full bg-gradient-to-r from-forest-mid to-forest-bright rounded-full progress-shimmer transition-all duration-700" style="width: 0%"></div>
         </div>
       </div>
 
       <!-- Quick Daily 3R Tip Card -->
-      <div class="bg-surface-light dark:bg-surface-dark rounded-2xl border border-hairline-light dark:border-hairline-dark p-4 surface-card space-y-2">
+      <div class="bg-surface-light dark:bg-surface-dark rounded-2xl border border-hairline-light dark:border-hairline-dark p-4 shadow-hairline space-y-2">
         <div class="flex items-center justify-between">
           <span class="font-display font-extrabold text-xs text-slate-900 dark:text-white">Quick 3R Tip</span>
           <button onclick="switchView('tips')" class="text-[11px] font-display font-bold text-forest-mid dark:text-emerald-400 hover:underline">Open Hub →</button>
@@ -808,7 +725,7 @@
       </div>
 
       <!-- Mini Top-3 Leaderboard -->
-      <div class="bg-surface-light dark:bg-surface-dark rounded-2xl border border-hairline-light dark:border-hairline-dark p-4 surface-card space-y-3">
+      <div class="bg-surface-light dark:bg-surface-dark rounded-2xl border border-hairline-light dark:border-hairline-dark p-4 shadow-hairline space-y-3">
         <div class="flex items-center justify-between">
           <span class="font-display font-extrabold text-xs text-slate-900 dark:text-white">Top Eco-Champions</span>
           <button onclick="switchView('leaderboard')" class="text-[11px] font-display font-bold text-forest-mid dark:text-emerald-400 hover:underline">View All</button>
@@ -818,8 +735,8 @@
     </aside>
   </div>
 
-  <!-- ==================== FROSTED MOBILE BOTTOM TAB BAR ==================== -->
-  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface-light/85 dark:bg-surface-dark/85 glass-bar border-t border-hairline-light/80 dark:border-hairline-dark/80 px-2 py-1.5 flex items-center justify-around">
+  <!-- ==================== MOBILE BOTTOM TAB BAR ==================== -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface-light/90 dark:bg-surface-dark/90 backdrop-blur-md border-t border-hairline-light dark:border-hairline-dark px-2 py-1.5 flex items-center justify-around">
     <button onclick="switchView('home')" id="mnav-home" class="mnav-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-display font-bold btn-press">
       <span class="inline-icon" data-icon="home"></span><span>Feed</span>
     </button>
@@ -838,8 +755,8 @@
   </nav>
 
   <!-- ==================== MODAL 1: CREATE ECO-POST ==================== -->
-  <div id="modal-create-post" class="hidden fixed inset-0 z-50 bg-slate-950/55 glass-backdrop flex items-center justify-center p-4">
-    <div class="modal-panel w-full max-w-lg bg-surface-light/95 dark:bg-surface-dark/95 rounded-2xl border border-hairline-light dark:border-hairline-dark shadow-float overflow-hidden">
+  <div id="modal-create-post" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="modal-panel w-full max-w-lg bg-surface-light dark:bg-surface-dark rounded-2xl border border-hairline-light dark:border-hairline-dark shadow-float overflow-hidden">
       <div class="px-5 py-4 border-b border-hairline-light dark:border-hairline-dark flex items-center justify-between">
         <h3 class="font-display font-extrabold text-base text-slate-900 dark:text-white">Share an Eco-Achievement</h3>
         <button onclick="closeModal('modal-create-post')" class="w-8 h-8 rounded-lg hover:bg-canvas-light dark:hover:bg-canvas-dark flex items-center justify-center text-slate-400 inline-icon btn-press" data-icon="x"></button>
@@ -877,7 +794,7 @@
               <button type="button"
                 onmousedown="setPostCompareOriginal(true)" onmouseup="setPostCompareOriginal(false)" onmouseleave="setPostCompareOriginal(false)"
                 ontouchstart="setPostCompareOriginal(true)" ontouchend="setPostCompareOriginal(false)"
-                class="absolute bottom-2 right-2 px-2.5 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-900 text-white text-[11px] font-display font-bold transition-colors">
+                class="absolute bottom-2 right-2 px-2.5 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-900 text-white text-[11px] font-display font-bold backdrop-blur-sm transition-colors">
                 Hold to Compare Original
               </button>
             </div>
@@ -908,7 +825,7 @@
                 </div>
               </div>
               <div class="w-full h-1.5 rounded-full bg-emerald-200/60 dark:bg-emerald-950 overflow-hidden">
-                <div id="post-stat-bar" class="w-full h-full bg-forest-mid dark:bg-forest-bright rounded-full gpu-bar" style="transform:scaleX(0)"></div>
+                <div id="post-stat-bar" class="h-full bg-forest-mid dark:bg-forest-bright rounded-full progress-shimmer transition-all duration-500" style="width: 0%"></div>
               </div>
               <div class="flex items-center justify-between text-[10px] font-medium text-slate-500 dark:text-slate-400">
                 <span id="post-stat-dims">0×0 → 0×0</span>
@@ -937,8 +854,8 @@
   </div>
 
   <!-- ==================== MODAL 2: ADD DAILY ECO-WIN STORY ==================== -->
-  <div id="modal-add-story" class="hidden fixed inset-0 z-50 bg-slate-950/55 glass-backdrop flex items-center justify-center p-4">
-    <div class="modal-panel w-full max-w-md bg-surface-light/95 dark:bg-surface-dark/95 rounded-2xl border border-hairline-light dark:border-hairline-dark shadow-float overflow-hidden">
+  <div id="modal-add-story" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="modal-panel w-full max-w-md bg-surface-light dark:bg-surface-dark rounded-2xl border border-hairline-light dark:border-hairline-dark shadow-float overflow-hidden">
       <div class="px-5 py-4 border-b border-hairline-light dark:border-hairline-dark flex items-center justify-between">
         <h3 class="font-display font-extrabold text-base text-slate-900 dark:text-white">Add Daily Eco-Win</h3>
         <button onclick="closeModal('modal-add-story')" class="w-8 h-8 rounded-lg hover:bg-canvas-light dark:hover:bg-canvas-dark flex items-center justify-center text-slate-400 inline-icon btn-press" data-icon="x"></button>
@@ -960,11 +877,13 @@
           <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Quick Note</label>
           <textarea id="story-note-input" rows="2" required maxlength="180" placeholder="Share a quick detail to inspire fellow MMU students..." class="w-full rounded-xl bg-canvas-light dark:bg-canvas-dark border border-hairline-light dark:border-hairline-dark px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-forest-bright/40 resize-none"></textarea>
         </div>
+        <!-- Story Compression Wave -->
         <div id="story-compress-loading" class="hidden w-full h-1.5 rounded-full bg-canvas-light dark:bg-canvas-dark overflow-hidden">
           <div class="w-full h-full compress-wave-bar rounded-full"></div>
         </div>
+        <!-- Optional Story Photo Upload -->
         <div class="space-y-2">
-          <div id="story-img-preview-wrap" class="hidden space-y-2 animate-stagger">
+          <div id="story-img-preview-wrap" class="hidden space-y-2">
             <div class="relative rounded-xl overflow-hidden border border-hairline-light dark:border-hairline-dark">
               <img id="story-img-preview" src="" alt="Story preview" class="w-full max-h-56 object-contain mx-auto bg-canvas-light dark:bg-canvas-dark" />
               <button type="button" onclick="clearStoryImage()" class="absolute top-1.5 right-1.5 w-7 h-7 rounded-lg bg-slate-900/80 text-white flex items-center justify-center hover:bg-rose-600 inline-icon" data-icon="x"></button>
@@ -993,7 +912,7 @@
   </div>
 
   <!-- ==================== MODAL 3: FULL-SCREEN STORY VIEWER ==================== -->
-  <div id="modal-story-viewer" class="hidden fixed inset-0 z-50 bg-slate-950/85 glass-backdrop flex items-center justify-center p-4">
+  <div id="modal-story-viewer" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
     <div id="story-viewer-card" class="modal-panel relative w-full max-w-sm h-[580px] max-h-[88vh] rounded-3xl overflow-hidden shadow-float flex flex-col justify-between p-5 text-white bg-gradient-to-br from-[#14532D] via-[#15803D] to-[#0F766E]">
       <img id="sv-bg-img" src="" alt="" class="hidden absolute inset-0 w-full h-full object-cover" />
       <div id="sv-scrim" class="hidden absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/35 to-slate-950/65"></div>
@@ -1015,8 +934,8 @@
       </div>
 
       <!-- Center Content -->
-      <div id="sv-body" class="relative z-10 space-y-3 my-auto">
-        <span id="sv-cat" class="inline-block px-3 py-1 rounded-full bg-white/20 text-[11px] font-display font-bold uppercase tracking-wider"></span>
+      <div class="relative z-10 space-y-3 my-auto">
+        <span id="sv-cat" class="inline-block px-3 py-1 rounded-full bg-white/20 backdrop-blur-sm text-[11px] font-display font-bold uppercase tracking-wider"></span>
         <h3 id="sv-headline" class="font-display font-extrabold text-2xl leading-tight"></h3>
         <p id="sv-note" class="text-sm text-emerald-50/90 leading-relaxed"></p>
       </div>
@@ -1036,8 +955,8 @@
   </div>
 
   <!-- ==================== MODAL 4: AUTH (LOGIN / SIGN UP) ==================== -->
-  <div id="modal-auth" class="hidden fixed inset-0 z-50 bg-slate-950/55 glass-backdrop flex items-center justify-center p-4">
-    <div class="modal-panel w-full max-w-md bg-surface-light/95 dark:bg-surface-dark/95 rounded-2xl border border-hairline-light dark:border-hairline-dark shadow-float overflow-hidden">
+  <div id="modal-auth" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="modal-panel w-full max-w-md bg-surface-light dark:bg-surface-dark rounded-2xl border border-hairline-light dark:border-hairline-dark shadow-float overflow-hidden">
       <div class="px-5 py-4 border-b border-hairline-light dark:border-hairline-dark flex items-center justify-between">
         <h3 class="font-display font-extrabold text-base text-slate-900 dark:text-white">MMU Student Account</h3>
         <button onclick="closeModal('modal-auth')" class="w-8 h-8 rounded-lg hover:bg-canvas-light dark:hover:bg-canvas-dark flex items-center justify-center text-slate-400 inline-icon btn-press" data-icon="x"></button>
@@ -1096,13 +1015,14 @@
   </div>
 
   <!-- ==================== MODAL 5: EDIT PROFILE ==================== -->
-  <div id="modal-edit-profile" class="hidden fixed inset-0 z-50 bg-slate-950/55 glass-backdrop flex items-center justify-center p-4">
-    <div class="modal-panel w-full max-w-md bg-surface-light/95 dark:bg-surface-dark/95 rounded-2xl border border-hairline-light dark:border-hairline-dark shadow-float overflow-hidden">
+  <div id="modal-edit-profile" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="modal-panel w-full max-w-md bg-surface-light dark:bg-surface-dark rounded-2xl border border-hairline-light dark:border-hairline-dark shadow-float overflow-hidden">
       <div class="px-5 py-4 border-b border-hairline-light dark:border-hairline-dark flex items-center justify-between">
         <h3 class="font-display font-extrabold text-base text-slate-900 dark:text-white">Edit Profile</h3>
         <button onclick="closeModal('modal-edit-profile')" class="w-8 h-8 rounded-lg hover:bg-canvas-light dark:hover:bg-canvas-dark flex items-center justify-center text-slate-400 inline-icon btn-press" data-icon="x"></button>
       </div>
       <form onsubmit="handleEditProfile(event)" class="p-5 space-y-3.5">
+        <!-- 640x640 Compressed Avatar Upload -->
         <div class="flex items-center gap-3.5 p-3 rounded-xl bg-canvas-light dark:bg-canvas-dark border border-hairline-light dark:border-hairline-dark">
           <div id="ep-avatar-preview" class="w-14 h-14 rounded-full overflow-hidden shrink-0 border-2 border-forest-mid/40"></div>
           <div class="flex-1 min-w-0 space-y-1">
@@ -1191,34 +1111,20 @@
       return String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     }
 
-    function debounce(fn, ms = 180) {
-      let timer;
-      return (...args) => {
-        clearTimeout(timer);
-        timer = setTimeout(() => fn(...args), ms);
-      };
-    }
-
-    function setBarProgress(el, pct) {
-      if (!el) return;
-      const ratio = Math.max(0, Math.min(1, pct / 100));
-      el.style.transform = `scaleX(${ratio})`;
-    }
-
     function avatarSVG(name, color = '#14532D') {
       const initials = (name || 'MM').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
       return `<svg viewBox="0 0 40 40" class="w-full h-full rounded-full"><rect width="40" height="40" rx="20" fill="${color}"/><circle cx="32" cy="8" r="10" fill="white" fill-opacity="0.14"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#FFFFFF" font-family="Plus Jakarta Sans, sans-serif" font-weight="700" font-size="14">${initials}</text></svg>`;
     }
 
     function renderAvatar(name, color = '#14532D', avatarImg = null) {
-      if (avatarImg) return `<img src="${avatarImg}" alt="${esc(name)}" decoding="async" class="w-full h-full rounded-full object-cover" />`;
+      if (avatarImg) return `<img src="${avatarImg}" alt="${esc(name)}" class="w-full h-full rounded-full object-cover" />`;
       return avatarSVG(name, color);
     }
 
-    // ==================== 2. MOTION UTILITIES ====================
+    // ==================== 2. MOTION UTILITIES (COUNT-UP, CONFETTI, SPARKS) ====================
     const prefersReducedMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    function animateNumber(el, target, { decimals = 0, prefix = '', suffix = '', duration = 520 } = {}) {
+    function animateNumber(el, target, { decimals = 0, prefix = '', suffix = '', duration = 620 } = {}) {
       if (!el) return;
       const from = parseFloat(el.dataset.animVal || '0') || 0;
       el.dataset.animVal = target;
@@ -1243,57 +1149,49 @@
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
       const colors = ['#10B981', '#34D399', '#84CC16', '#FBBF24', '#14B8A6'];
-      const frag = document.createDocumentFragment();
-      const dots = [];
-      for (let i = 0; i < 16; i++) {
+      for (let i = 0; i < 18; i++) {
         const dot = document.createElement('div');
         dot.className = 'eco-confetti';
-        const ang = (Math.PI * 2 * i) / 16 + (Math.random() - 0.5) * 0.35;
+        const ang = (Math.PI * 2 * i) / 18 + (Math.random() - 0.5) * 0.35;
         const dist = 55 + Math.random() * 85;
         dot.style.left = `${cx}px`;
         dot.style.top = `${cy}px`;
-        dot.style.width = `${6 + Math.random() * 4.5}px`;
-        dot.style.height = `${6 + Math.random() * 4.5}px`;
+        dot.style.width = `${6 + Math.random() * 5}px`;
+        dot.style.height = `${6 + Math.random() * 5}px`;
         dot.style.backgroundColor = colors[i % colors.length];
         dot.style.borderRadius = i % 2 === 0 ? '2px 8px 2px 8px' : '9999px';
         dot.style.setProperty('--tx', `${Math.cos(ang) * dist}px`);
-        dot.style.setProperty('--ty', `${Math.sin(ang) * dist - 22}px`);
+        dot.style.setProperty('--ty', `${Math.sin(ang) * dist - 20}px`);
         dot.style.setProperty('--tr', `${(Math.random() - 0.5) * 320}deg`);
-        frag.appendChild(dot);
-        dots.push(dot);
+        document.body.appendChild(dot);
+        setTimeout(() => dot.remove(), 1200);
       }
-      document.body.appendChild(frag);
-      setTimeout(() => dots.forEach(d => d.remove()), 1100);
     }
 
     function spawnCheerBurst(btn) {
       if (!btn || prefersReducedMotion()) return;
-      const frag = document.createDocumentFragment();
-      const nodes = [];
       const ripple = document.createElement('span');
       ripple.className = 'cheer-ripple';
-      frag.appendChild(ripple);
-      nodes.push(ripple);
+      btn.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 540);
       const colors = ['#10B981', '#34D399', '#FBBF24', '#84CC16', '#10B981', '#F59E0B'];
       for (let i = 0; i < 6; i++) {
         const sp = document.createElement('span');
         sp.className = 'cheer-spark';
         sp.style.backgroundColor = colors[i];
         sp.style.setProperty('--ang', `${i * 60}deg`);
-        frag.appendChild(sp);
-        nodes.push(sp);
+        btn.appendChild(sp);
+        setTimeout(() => sp.remove(), 580);
       }
-      btn.appendChild(frag);
-      setTimeout(() => nodes.forEach(n => n.remove()), 540);
     }
 
     // ==================== 3. SMART IMAGE COMPRESSION ENGINE ====================
     class EcoCompressEngine {
       static PRESETS = {
-        eco:      { label: 'Eco Saver', maxDim: 1080, targetKB: 80,  initialQuality: 0.72, square: false },
-        standard: { label: 'Standard',  maxDim: 1600, targetKB: 150, initialQuality: 0.80, square: false },
-        hd:       { label: 'HD',        maxDim: 2560, targetKB: 450, initialQuality: 0.88, square: false },
-        avatar:   { label: 'Avatar DP', maxDim: 640,  targetKB: 65,  initialQuality: 0.82, square: true }
+        eco:      { label: 'Eco Saver',    maxDim: 1080, targetKB: 80,  initialQuality: 0.72, square: false },
+        standard: { label: 'Standard', maxDim: 1600, targetKB: 150, initialQuality: 0.80, square: false },
+        hd:       { label: 'HD',           maxDim: 2560, targetKB: 450, initialQuality: 0.88, square: false },
+        avatar:   { label: 'Avatar DP',    maxDim: 640,  targetKB: 65,  initialQuality: 0.82, square: true }
       };
       static _webpSupported = null;
       static supportsWebP() {
@@ -1379,7 +1277,7 @@
       }
     }
 
-    // ==================== 4. STORAGE (TARGETED + IDLE-QUEUED) & SEED DATA ====================
+    // ==================== 4. STORAGE, SEED DATA & 12 MMU 3R TIPS ====================
     const KEYS = {
       ACCOUNTS: 'ecom_mmu_pro_v1_accounts',
       POSTS: 'ecom_mmu_pro_v1_posts',
@@ -1440,43 +1338,8 @@
     let selectedPostCategory = 'Reduce', postImageBase64 = null, postImageMeta = null, postOriginalFile = null, postOriginalUrl = null, postPreset = 'standard', postFormatMode = 'auto';
     let storyImageBase64 = null, storyImageMeta = null, storyOriginalFile = null, storyPreset = 'standard';
     let pendingAvatarBase64 = null, pendingAvatarMeta = null;
-    let expandedComments = new Set(), spotlightIdx = 0;
+    let expandedComments = new Set(), newestCommentId = null, spotlightIdx = 0;
     let activeStoryIdx = 0, storyTimer = null;
-
-    // Coalesced, non-blocking per-key localStorage writer
-    const pendingSaves = new Map();
-    let saveFlushHandle = null;
-
-    function flushPendingSaves() {
-      if (saveFlushHandle !== null) {
-        if (typeof cancelIdleCallback === 'function') cancelIdleCallback(saveFlushHandle);
-        else clearTimeout(saveFlushHandle);
-        saveFlushHandle = null;
-      }
-      if (!pendingSaves.size) return;
-      try {
-        for (const [k, val] of pendingSaves.entries()) {
-          if (val === null || val === undefined) localStorage.removeItem(k);
-          else localStorage.setItem(k, typeof val === 'string' ? val : JSON.stringify(val));
-        }
-      } catch {
-        showToast('Storage nearly full — try Eco Saver preset for smaller photos.', 'info');
-      }
-      pendingSaves.clear();
-    }
-
-    function queueSave(key, value) {
-      pendingSaves.set(key, value);
-      if (saveFlushHandle !== null) return;
-      if (typeof requestIdleCallback === 'function') {
-        saveFlushHandle = requestIdleCallback(flushPendingSaves, { timeout: 600 });
-      } else {
-        saveFlushHandle = setTimeout(flushPendingSaves, 120);
-      }
-    }
-
-    window.addEventListener('pagehide', flushPendingSaves);
-    window.addEventListener('beforeunload', flushPendingSaves);
 
     function loadState() {
       const seed = getSeedData();
@@ -1496,11 +1359,26 @@
       }
     }
 
+    function saveState() {
+      try {
+        localStorage.setItem(KEYS.ACCOUNTS, JSON.stringify(accounts));
+        localStorage.setItem(KEYS.POSTS, JSON.stringify(posts));
+        localStorage.setItem(KEYS.COMMENTS, JSON.stringify(comments));
+        localStorage.setItem(KEYS.STORIES, JSON.stringify(stories));
+        localStorage.setItem(KEYS.GUEST_TIPS, JSON.stringify(guestCompletedTips));
+        localStorage.setItem(KEYS.MEDIA_STATS, JSON.stringify(mediaStats));
+        if (activeAccount) localStorage.setItem(KEYS.ACTIVE, activeAccount.id);
+        else localStorage.removeItem(KEYS.ACTIVE);
+      } catch {
+        showToast('Storage nearly full — try Eco Saver preset for smaller photos.', 'info');
+      }
+    }
+
     function recordCompressionSavings(meta) {
       if (!meta) return;
       mediaStats.totalBytesSaved += (meta.savedBytes || 0);
       mediaStats.imagesCompressedCount += 1;
-      queueSave(KEYS.MEDIA_STATS, mediaStats);
+      saveState();
       renderRightRail();
     }
 
@@ -1512,15 +1390,10 @@
       updateThemeIcons(isDark, false);
     }
 
-    let themeTimer = null;
     function toggleTheme() {
-      const root = document.documentElement;
-      root.classList.add('theme-transitioning');
-      const isDark = root.classList.toggle('dark');
+      const isDark = document.documentElement.classList.toggle('dark');
       localStorage.setItem(KEYS.THEME, isDark ? 'dark' : 'light');
       updateThemeIcons(isDark, true);
-      clearTimeout(themeTimer);
-      themeTimer = setTimeout(() => root.classList.remove('theme-transitioning'), 280);
     }
 
     function updateThemeIcons(isDark, animate) {
@@ -1571,4 +1444,1045 @@
     function showToast(msg, type = 'success') {
       const container = document.getElementById('toast-container');
       const toast = document.createElement('div');
-      const tone = type === '
+      const tone = type === 'error' ? 'bg-rose-600 text-white' : type === 'info' ? 'bg-slate-800 text-white' : 'bg-forest dark:bg-emerald-500 text-white dark:text-slate-950';
+      toast.className = `pointer-events-auto relative overflow-hidden px-4 py-3 rounded-xl shadow-float font-display font-bold text-xs max-w-xs toast-enter ${tone}`;
+      toast.innerHTML = `
+        <div class="pr-1">${esc(msg)}</div>
+        <div class="absolute bottom-0 left-0 right-0 h-0.5 bg-white/35 toast-countdown"></div>
+      `;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.classList.remove('toast-enter');
+        toast.classList.add('toast-exit');
+        setTimeout(() => toast.remove(), 240);
+      }, 3100);
+    }
+
+    // ==================== 6. HELPERS: TIME, POINTS, MASTERY, PILLS ====================
+    function timeAgo(ts) {
+      const diff = Math.max(1, Math.floor((Date.now() - ts) / 1000));
+      if (diff < 60) return 'just now';
+      if (diff < 3600) return `${Math.floor(diff / 60)}m`;
+      if (diff < 86400) return `${Math.floor(diff / 3600)}h`;
+      return `${Math.floor(diff / 86400)}d`;
+    }
+
+    function getCategoryPill(cat) {
+      if (cat === 'Reduce') return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300';
+      if (cat === 'Reuse') return 'bg-teal-100 text-teal-800 dark:bg-teal-950/70 dark:text-teal-300';
+      return 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300';
+    }
+
+    function getCompletedTips() {
+      return activeAccount ? (activeAccount.completedTips || []) : guestCompletedTips;
+    }
+
+    function computeUserPoints(acc) {
+      const userPosts = posts.filter(p => p.authorId === acc.id).length;
+      const tips = (acc.completedTips || []).length;
+      return { posts: userPosts, tips, points: userPosts * 20 + tips * 10 };
+    }
+
+    function getMasteryInfo(count) {
+      if (count >= 10) return { label: '3R Champion', next: 'Max Eco-Habit Mastery achieved!' };
+      if (count >= 6)  return { label: 'Green Ambassador', next: `${10 - count} more tips to 3R Champion` };
+      if (count >= 3)  return { label: 'Eco-Rookie', next: `${6 - count} more tips to Green Ambassador` };
+      return { label: 'Seedling', next: `${3 - count} more tips to Eco-Rookie` };
+    }
+
+    // ==================== 7. NAVIGATION & VIEW TRANSITIONS ====================
+    function switchView(view) {
+      currentView = view;
+      const views = ['home', 'tips', 'explore', 'leaderboard', 'profile'];
+      views.forEach(v => {
+        const sec = document.getElementById(`view-${v}`);
+        if (v === view) {
+          sec.classList.remove('hidden', 'animate-view-enter');
+          void sec.offsetWidth;
+          sec.classList.add('animate-view-enter');
+        } else {
+          sec.classList.add('hidden');
+        }
+      });
+
+      const stage = document.getElementById('center-stage');
+      stage.classList.toggle('max-w-[840px]', view === 'tips');
+      stage.classList.toggle('max-w-[680px]', view !== 'tips');
+
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        const active = b.id === `nav-${view}`;
+        b.className = active
+          ? 'nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl font-display font-bold text-sm bg-sage-subtle dark:bg-sage-dark text-forest dark:text-emerald-300 btn-press'
+          : 'nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl font-display font-bold text-sm text-slate-600 dark:text-slate-300 hover:bg-surface-light dark:hover:bg-surface-dark btn-press';
+      });
+      document.querySelectorAll('.mnav-btn').forEach(b => {
+        const active = b.id === `mnav-${view}`;
+        b.className = active
+          ? 'mnav-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-display font-bold text-forest dark:text-emerald-400 btn-press'
+          : 'mnav-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-display font-bold text-slate-400 btn-press';
+      });
+
+      if (view === 'home') renderHomeFeed();
+      if (view === 'tips') renderTipsHub();
+      if (view === 'explore') renderExplore();
+      if (view === 'leaderboard') renderLeaderboard();
+      if (view === 'profile') renderProfile();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ==================== 8. HOME FEED, STORIES & SOCIAL MICRO-INTERACTIONS ====================
+    function renderHomeFeed() {
+      // Stories Bar
+      const bar = document.getElementById('stories-bar');
+      bar.innerHTML = `
+        <button onclick="openAddStoryModal()" class="flex flex-col items-center gap-1.5 shrink-0 group btn-press">
+          <div class="w-14 h-14 rounded-full border-2 border-dashed border-forest-mid/60 flex items-center justify-center bg-sage-subtle/60 dark:bg-sage-dark text-forest dark:text-emerald-400 group-hover:scale-105 transition-transform">
+            ${ICONS.plus}
+          </div>
+          <span class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">Add Win</span>
+        </button>
+      ` + stories.map((s, idx) => `
+        <button onclick="openStoryViewer(${idx})" class="flex flex-col items-center gap-1.5 shrink-0 group btn-press">
+          <div class="relative w-14 h-14 rounded-full p-[2.5px] group-hover:scale-105 transition-transform">
+            <div class="absolute inset-0 rounded-full ${s.seen ? 'bg-slate-300 dark:bg-slate-700' : 'story-ring-unseen'}"></div>
+            <div class="relative w-full h-full rounded-full p-[2px] bg-surface-light dark:bg-surface-dark overflow-hidden">
+              ${s.image ? `<img src="${s.image}" class="w-full h-full rounded-full object-cover" />` : avatarSVG(s.authorName, s.authorColor)}
+            </div>
+          </div>
+          <span class="text-[11px] font-medium text-slate-600 dark:text-slate-300 max-w-[64px] truncate">${esc(s.authorName.split(' ')[0])}</span>
+        </button>
+      `).join('');
+
+      // Category & Campus Pills
+      document.getElementById('feed-cat-pills').innerHTML = ['All', 'Reduce', 'Reuse', 'Recycle'].map(c => `
+        <button onclick="feedCategory='${c}';renderHomeFeed()" class="px-3.5 py-1.5 rounded-xl text-xs font-display font-bold btn-press ${feedCategory === c ? 'bg-forest dark:bg-forest-bright text-white dark:text-slate-950 shadow-sm' : 'bg-surface-light dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark text-slate-600 dark:text-slate-300'}">${c}</button>
+      `).join('');
+
+      document.getElementById('feed-campus-pills').innerHTML = ['All', 'Cyberjaya', 'Melaka'].map(cm => `
+        <button onclick="feedCampus='${cm}';renderHomeFeed()" class="px-2.5 py-1 rounded-lg text-[11px] font-display font-bold btn-press ${feedCampus === cm ? 'bg-sage-subtle dark:bg-sage-dark text-forest dark:text-emerald-300' : 'text-slate-500'}">${cm}</button>
+      `).join('');
+
+      const filtered = posts.filter(p => (feedCategory === 'All' || p.category === feedCategory) && (feedCampus === 'All' || p.campus === feedCampus));
+      const list = document.getElementById('feed-posts-list');
+      list.innerHTML = filtered.length
+        ? filtered.map((p, i) => buildPostCard(p, i)).join('')
+        : `<div class="bg-surface-light dark:bg-surface-dark rounded-2xl border border-hairline-light dark:border-hairline-dark p-10 text-center text-sm text-slate-500">No eco-posts match this filter yet. Be the first to share!</div>`;
+    }
+
+    function buildPostCard(p, idx = 0) {
+      const liked = activeAccount && (p.likedBy || []).includes(activeAccount.id);
+      const saved = activeAccount && (activeAccount.savedPosts || []).includes(p.id);
+      const isOwner = activeAccount && (p.authorId === activeAccount.id || p.authorHandle === activeAccount.handle);
+      const postComments = comments.filter(c => c.postId === p.id);
+      const open = expandedComments.has(p.id);
+      const authorAcc = accounts.find(a => a.id === p.authorId);
+      const avatarImg = authorAcc ? authorAcc.avatarImg : null;
+      const delay = Math.min(idx * 50, 300);
+
+      const quoteGrad = p.category === 'Reduce'
+        ? 'from-[#14532D] to-[#15803D]'
+        : p.category === 'Reuse' ? 'from-[#0F766E] to-[#047857]' : 'from-[#B45309] to-[#15803D]';
+
+      return `
+        <article class="bg-surface-light dark:bg-surface-dark rounded-2xl border border-hairline-light dark:border-hairline-dark shadow-hairline hover:shadow-elevated card-lift overflow-hidden animate-stagger" style="--stagger-delay:${delay}ms">
+          <div class="p-4 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 shrink-0">${renderAvatar(p.authorName, p.authorColor || '#14532D', avatarImg)}</div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-display font-bold text-sm text-slate-900 dark:text-white truncate">${esc(p.authorName)}</span>
+                  <span class="text-xs text-slate-400">@${esc(p.authorHandle)}</span>
+                  <span class="text-slate-300 dark:text-slate-600 text-xs">·</span>
+                  <span class="text-xs text-slate-400">${timeAgo(p.createdAt)}</span>
+                </div>
+                <span class="inline-block text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">${esc(p.campus)} Campus</span>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-display font-bold shrink-0 ${getCategoryPill(p.category)}">${esc(p.category)}</span>
+          </div>
+
+          ${p.image ? `
+            <div class="px-4 pb-3 space-y-3">
+              <p class="text-sm text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-line">${esc(p.caption)}</p>
+              <div ondblclick="doubleTapCheer('${p.id}', this)" class="relative rounded-xl overflow-hidden border border-hairline-light dark:border-hairline-dark bg-canvas-light dark:bg-canvas-dark cursor-pointer select-none">
+                <img src="${p.image}" alt="Eco-win" class="w-full max-h-[520px] object-contain mx-auto" loading="lazy" />
+
+              </div>
+            </div>
+          ` : `
+            <div class="px-4 pb-3">
+              <div ondblclick="doubleTapCheer('${p.id}', this)" class="relative rounded-xl bg-gradient-to-br ${quoteGrad} text-white p-5 sm:p-6 overflow-hidden cursor-pointer select-none">
+                <div class="absolute inset-0 botanical-pattern opacity-35 pointer-events-none"></div>
+                <p class="relative z-10 font-display font-bold text-base sm:text-lg leading-relaxed">${esc(p.caption)}</p>
+                <div class="relative z-10 mt-3 text-[10px] font-semibold text-emerald-100/80">Double-tap to cheer</div>
+              </div>
+            </div>
+          `}
+
+          <!-- Action Bar -->
+          <div class="px-4 py-2.5 border-t border-hairline-light dark:border-hairline-dark flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <button onclick="toggleLikePost('${p.id}', this)" class="relative flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-display font-bold btn-press ${liked ? 'text-emerald-600 dark:text-emerald-400 bg-sage-subtle dark:bg-sage-dark' : 'text-slate-500 hover:bg-canvas-light dark:hover:bg-canvas-dark'}">
+                <span class="cheer-icon-wrap">${liked ? ICONS.heartFill : ICONS.heart}</span>
+                <span>${(p.likedBy || []).length}</span>
+              </button>
+              <button onclick="toggleCommentsDrawer('${p.id}')" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-display font-bold text-slate-500 hover:bg-canvas-light dark:hover:bg-canvas-dark btn-press">
+                ${ICONS.comment}
+                <span>${postComments.length}</span>
+              </button>
+              <button onclick="sharePost('${p.id}')" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-display font-bold text-slate-500 hover:bg-canvas-light dark:hover:bg-canvas-dark btn-press">
+                ${ICONS.share}
+              </button>
+            </div>
+            <div class="flex items-center gap-1">
+              ${isOwner ? `
+                <button onclick="deletePost('${p.id}')" class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 btn-press" title="Delete post">
+                  ${ICONS.trash}
+                </button>
+              ` : ''}
+              <button onclick="toggleBookmarkPost('${p.id}', this)" class="p-2 rounded-xl btn-press ${saved ? 'text-forest dark:text-emerald-400' : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'}" title="Save post">
+                ${saved ? ICONS.bookmarkFill : ICONS.bookmark}
+              </button>
+            </div>
+          </div>
+
+          <!-- Smooth Expandable Comments Drawer -->
+          <div id="comments-drawer-${p.id}" class="comments-drawer ${open ? 'is-open' : ''} bg-canvas-light/60 dark:bg-canvas-dark/50 border-t border-hairline-light/70 dark:border-hairline-dark/70">
+            <div>
+              <div class="p-4 space-y-3">
+                <div class="space-y-2.5">
+                  ${postComments.length ? postComments.map(c => `
+                    <div class="flex items-start gap-2.5 rounded-xl p-1.5 ${newestCommentId === c.id ? 'animate-new-comment' : ''}">
+                      <div class="w-7 h-7 shrink-0">${avatarSVG(c.authorName, c.authorColor || '#14532D')}</div>
+                      <div class="flex-1 bg-surface-light dark:bg-surface-dark rounded-xl px-3 py-2 border border-hairline-light dark:border-hairline-dark">
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="font-display font-bold text-xs text-slate-900 dark:text-white">${esc(c.authorName)}</span>
+                          <span class="text-[10px] text-slate-400">${timeAgo(c.createdAt)}</span>
+                        </div>
+                        <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">${esc(c.text)}</p>
+                      </div>
+                    </div>
+                  `).join('') : `<p class="text-xs text-slate-400">No comments yet. Drop some encouragement!</p>`}
+                </div>
+                <form onsubmit="submitComment(event, '${p.id}')" class="flex items-center gap-2">
+                  <input type="text" required maxlength="220" placeholder="Encourage this eco-habit..." class="flex-1 px-3 py-2 rounded-xl bg-surface-light dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark text-xs focus:outline-none focus:ring-2 focus:ring-forest-bright/40" />
+                  <button type="submit" class="px-3.5 py-2 rounded-xl bg-forest dark:bg-forest-bright text-white dark:text-slate-950 font-display font-bold text-xs btn-press">Send</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function doubleTapCheer(postId, mediaEl) {
+      if (!activeAccount) { openAuthModal('login'); showToast('Log in to cheer posts!', 'info'); return; }
+      const p = posts.find(x => x.id === postId);
+      if (!p) return;
+      if (!p.likedBy.includes(activeAccount.id)) {
+        p.likedBy.push(activeAccount.id);
+        saveState();
+      }
+      // Glossy spring overlay
+      const overlay = document.createElement('div');
+      overlay.className = 'absolute inset-0 flex items-center justify-center pointer-events-none z-20';
+      overlay.innerHTML = `<div class="w-20 h-20 rounded-full bg-emerald-500/90 text-white flex items-center justify-center shadow-float backdrop-blur-sm animate-double-tap"><svg class="w-10 h-10" viewBox="0 0 24 24" fill="currentColor"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></div>`;
+      mediaEl.appendChild(overlay);
+      setTimeout(() => { overlay.remove(); rerenderCurrentView(); }, 680);
+    }
+
+    function toggleLikePost(postId, btnEl) {
+      if (!activeAccount) { openAuthModal('login'); showToast('Log in to cheer posts!', 'info'); return; }
+      const p = posts.find(x => x.id === postId);
+      if (!p) return;
+      const idx = p.likedBy.indexOf(activeAccount.id);
+      if (idx >= 0) {
+        p.likedBy.splice(idx, 1);
+      } else {
+        p.likedBy.push(activeAccount.id);
+        spawnCheerBurst(btnEl);
+        const icon = btnEl.querySelector('.cheer-icon-wrap');
+        if (icon) { icon.classList.add('animate-cheer-pop'); }
+      }
+      saveState();
+      setTimeout(() => rerenderCurrentView(), 220);
+    }
+
+    function toggleBookmarkPost(postId, btnEl) {
+      if (!activeAccount) { openAuthModal('login'); showToast('Log in to save posts!', 'info'); return; }
+      activeAccount.savedPosts = activeAccount.savedPosts || [];
+      const idx = activeAccount.savedPosts.indexOf(postId);
+      if (idx >= 0) { activeAccount.savedPosts.splice(idx, 1); showToast('Removed from Saved', 'info'); }
+      else { activeAccount.savedPosts.push(postId); showToast('Saved to your Profile!'); }
+      btnEl.classList.add('animate-bookmark-bounce');
+      saveState();
+      setTimeout(() => rerenderCurrentView(), 240);
+    }
+
+    function toggleCommentsDrawer(postId) {
+      const drawer = document.getElementById(`comments-drawer-${postId}`);
+      if (expandedComments.has(postId)) {
+        expandedComments.delete(postId);
+        if (drawer) drawer.classList.remove('is-open');
+      } else {
+        expandedComments.add(postId);
+        if (drawer) drawer.classList.add('is-open');
+      }
+    }
+
+    function submitComment(e, postId) {
+      e.preventDefault();
+      if (!activeAccount) { openAuthModal('login'); showToast('Log in to comment!', 'info'); return; }
+      const inp = e.target.querySelector('input');
+      const text = inp.value.trim();
+      if (!text) return;
+      const cid = 'c-' + Date.now();
+      newestCommentId = cid;
+      const newCommentObj = { id: cid, postId, authorName: activeAccount.name, authorHandle: activeAccount.handle, authorColor: activeAccount.avatarColor, text, createdAt: Date.now() };
+      comments.push(newCommentObj);
+      if (window.ecoFirebase) window.ecoFirebase.saveComment(newCommentObj);
+      expandedComments.add(postId);
+      saveState();
+      rerenderCurrentView();
+      setTimeout(() => { newestCommentId = null; }, 1000);
+    }
+
+    function sharePost(postId) {
+      const dummy = document.createElement('input');
+      dummy.value = `${window.location.href.split('#')[0]}#post-${postId}`;
+      document.body.appendChild(dummy); dummy.select();
+      try { document.execCommand('copy'); } catch {}
+      dummy.remove();
+      showToast('Eco-Post link copied!');
+    }
+
+    function deletePost(postId) {
+      if (!activeAccount) return;
+      const p = posts.find(x => x.id === postId);
+      if (!p) return;
+      if (p.authorId !== activeAccount.id && p.authorHandle !== activeAccount.handle) {
+        showToast('You can only delete your own posts.', 'error');
+        return;
+      }
+      if (!confirm('Delete this eco-post?')) return;
+      posts = posts.filter(x => x.id !== postId);
+      comments = comments.filter(c => c.postId !== postId);
+      accounts.forEach(a => {
+        if (a.savedPosts) a.savedPosts = a.savedPosts.filter(id => id !== postId);
+      });
+      if (window.ecoFirebase) window.ecoFirebase.deletePost(postId);
+      saveState();
+      rerenderCurrentView();
+      showToast('Post deleted', 'info');
+    }
+
+    function rerenderCurrentView() {
+      if (currentView === 'home') renderHomeFeed();
+      else if (currentView === 'explore') renderExplore();
+      else if (currentView === 'profile') renderProfile();
+      renderRightRail();
+    }
+
+    // ==================== 9. STORY VIEWER & CREATION ====================
+    function openAddStoryModal() {
+      if (!activeAccount) { openAuthModal('login'); showToast('Log in to add a Daily Eco-Win!', 'info'); return; }
+      openModal('modal-add-story');
+    }
+
+    async function handleStoryImageSelect(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      storyOriginalFile = file;
+      await runStoryCompression();
+    }
+
+    async function setStoryPreset(preset) {
+      storyPreset = preset;
+      if (storyOriginalFile) await runStoryCompression();
+    }
+
+    async function runStoryCompression() {
+      if (!storyOriginalFile) return;
+      document.getElementById('story-compress-loading').classList.remove('hidden');
+      ['eco', 'standard', 'hd'].forEach(p => {
+        const b = document.getElementById(`preset-story-${p}`);
+        if (b) b.className = p === storyPreset ? 'px-2 py-0.5 rounded-md font-bold bg-forest dark:bg-forest-bright text-white dark:text-slate-950' : 'px-2 py-0.5 rounded-md font-bold text-slate-500';
+      });
+      try {
+        const res = await EcoCompressEngine.compress(storyOriginalFile, storyPreset, 'auto');
+        storyImageBase64 = res.dataUrl; storyImageMeta = res;
+        document.getElementById('story-img-preview').src = res.dataUrl;
+        document.getElementById('story-stat-pill').textContent = `${EcoCompressEngine.formatBytes(res.originalBytes)} → ${EcoCompressEngine.formatBytes(res.compressedBytes)} (-${res.savingsPct}%)`;
+        document.getElementById('story-img-preview-wrap').classList.remove('hidden');
+      } catch {
+        showToast('Could not compress story image.', 'error');
+      } finally {
+        document.getElementById('story-compress-loading').classList.add('hidden');
+      }
+    }
+
+    function clearStoryImage() {
+      storyImageBase64 = null; storyImageMeta = null; storyOriginalFile = null;
+      const inp = document.getElementById('story-img-input'); if (inp) inp.value = '';
+      document.getElementById('story-img-preview-wrap')?.classList.add('hidden');
+    }
+
+    function submitNewStory(e) {
+      e.preventDefault();
+      if (!activeAccount) return;
+      const newStoryObj = {
+        id: 's-' + Date.now(), authorName: activeAccount.name, authorHandle: activeAccount.handle,
+        authorColor: activeAccount.avatarColor, campus: activeAccount.campus,
+        category: document.getElementById('story-cat-input').value,
+        headline: document.getElementById('story-headline-input').value.trim(),
+        note: document.getElementById('story-note-input').value.trim(),
+        image: storyImageBase64, imageMeta: storyImageMeta, cheers: 1, seen: false, createdAt: Date.now()
+      };
+      stories.unshift(newStoryObj);
+      if (window.ecoFirebase) window.ecoFirebase.saveStory(newStoryObj);
+      if (storyImageMeta) recordCompressionSavings(storyImageMeta);
+      saveState(); e.target.reset(); clearStoryImage(); closeModal('modal-add-story');
+      renderHomeFeed(); launchEcoConfetti(); showToast('Daily Eco-Win added to Stories!');
+    }
+
+    function openStoryViewer(idx) {
+      activeStoryIdx = idx;
+      const s = stories[idx];
+      if (!s) return;
+      s.seen = true; saveState();
+      const bgImg = document.getElementById('sv-bg-img'), scrim = document.getElementById('sv-scrim');
+      if (s.image) { bgImg.src = s.image; bgImg.classList.remove('hidden'); scrim.classList.remove('hidden'); }
+      else { bgImg.src = ''; bgImg.classList.add('hidden'); scrim.classList.add('hidden'); }
+      document.getElementById('story-segments').innerHTML = stories.map((_, i) => `
+        <div class="flex-1 h-1 rounded-full bg-white/25 overflow-hidden">
+          <div class="h-full bg-white transition-all ${i < idx ? 'w-full' : i === idx ? 'w-full duration-[5000ms] ease-linear' : 'w-0'}"></div>
+        </div>
+      `).join('');
+      document.getElementById('sv-avatar').innerHTML = avatarSVG(s.authorName, s.authorColor);
+      document.getElementById('sv-author').textContent = s.authorName;
+      document.getElementById('sv-meta').textContent = `${s.campus} · ${timeAgo(s.createdAt)}`;
+      document.getElementById('sv-cat').textContent = s.category;
+      document.getElementById('sv-headline').textContent = s.headline;
+      document.getElementById('sv-note').textContent = s.note;
+      document.getElementById('sv-cheers').textContent = s.cheers || 0;
+      openModal('modal-story-viewer');
+      clearTimeout(storyTimer);
+      storyTimer = setTimeout(() => stepStory(1), 5200);
+    }
+
+    function stepStory(dir) {
+      clearTimeout(storyTimer);
+      const next = activeStoryIdx + dir;
+      if (next < 0 || next >= stories.length) { closeStoryViewer(); return; }
+      openStoryViewer(next);
+    }
+
+    function closeStoryViewer() {
+      clearTimeout(storyTimer);
+      closeModal('modal-story-viewer');
+      renderHomeFeed();
+    }
+
+    function cheerCurrentStory() {
+      const s = stories[activeStoryIdx];
+      if (!s) return;
+      s.cheers = (s.cheers || 0) + 1;
+      document.getElementById('sv-cheers').textContent = s.cheers;
+      saveState();
+      // Launch 4 floating animated eco-cheer icons
+      if (!prefersReducedMotion()) {
+        const card = document.getElementById('story-viewer-card');
+        const icons = ['🌿', '💚', '♻️', '✨'];
+        for (let i = 0; i < 4; i++) {
+          const el = document.createElement('span');
+          el.className = 'story-float-cheer text-xl';
+          el.textContent = icons[i % icons.length];
+          el.style.setProperty('--dx1', `${(Math.random() - 0.5) * 40}px`);
+          el.style.setProperty('--dx2', `${(Math.random() - 0.5) * 90}px`);
+          el.style.setProperty('--rot', `${(Math.random() - 0.5) * 45}deg`);
+          el.style.animationDelay = `${i * 90}ms`;
+          card.appendChild(el);
+          setTimeout(() => el.remove(), 1500);
+        }
+      }
+    }
+
+    // ==================== 10. CREATE POST + ECOCOMPRESSENGINE UI ====================
+    function openCreatePostModal(prefillCat = null, prefillText = '') {
+      if (!activeAccount) { openAuthModal('login'); showToast('Log in to publish an Eco-Post!', 'info'); return; }
+      setPostCategory(prefillCat || 'Reduce');
+      if (prefillText) document.getElementById('post-caption-input').value = prefillText;
+      openModal('modal-create-post');
+    }
+
+    function setPostCategory(cat) {
+      selectedPostCategory = cat;
+      ['Reduce', 'Reuse', 'Recycle'].forEach(c => {
+        const b = document.getElementById(`pcat-${c}`);
+        b.className = c === cat
+          ? 'px-3.5 py-1.5 rounded-xl text-xs font-display font-bold bg-forest dark:bg-forest-bright text-white dark:text-slate-950 shadow-sm btn-press'
+          : 'px-3.5 py-1.5 rounded-xl text-xs font-display font-bold bg-canvas-light dark:bg-canvas-dark border border-hairline-light dark:border-hairline-dark text-slate-500 btn-press';
+      });
+    }
+
+    function handleDropzoneDrag(e, entering) {
+      e.preventDefault();
+      const dz = document.getElementById('post-dropzone');
+      if (!dz) return;
+      dz.classList.toggle('border-forest-mid', entering);
+      dz.classList.toggle('bg-sage-subtle/60', entering);
+    }
+
+    async function handlePostDrop(e) {
+      e.preventDefault(); handleDropzoneDrag(e, false);
+      const file = e.dataTransfer?.files?.[0];
+      if (file && file.type.startsWith('image/')) {
+        postOriginalFile = file;
+        if (postOriginalUrl) URL.revokeObjectURL(postOriginalUrl);
+        postOriginalUrl = URL.createObjectURL(file);
+        await runPostCompression();
+      }
+    }
+
+    async function handlePostImageSelect(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      postOriginalFile = file;
+      if (postOriginalUrl) URL.revokeObjectURL(postOriginalUrl);
+      postOriginalUrl = URL.createObjectURL(file);
+      await runPostCompression();
+    }
+
+    async function setPostPreset(preset) { postPreset = preset; if (postOriginalFile) await runPostCompression(); }
+    async function togglePostCodec() {
+      postFormatMode = postFormatMode === 'auto' ? 'jpeg' : 'auto';
+      document.getElementById('post-codec-toggle').textContent = postFormatMode === 'auto' ? 'Format: Auto WebP' : 'Format: JPEG';
+      if (postOriginalFile) await runPostCompression();
+    }
+
+    async function runPostCompression() {
+      if (!postOriginalFile) return;
+      document.getElementById('post-compress-loading').classList.remove('hidden');
+      ['eco', 'standard', 'hd'].forEach(p => {
+        const b = document.getElementById(`preset-post-${p}`);
+        if (b) b.className = p === postPreset
+          ? 'px-2.5 py-1 rounded-lg text-[11px] font-display font-bold bg-forest dark:bg-forest-bright text-white dark:text-slate-950 btn-press'
+          : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-500 dark:text-slate-400 btn-press';
+      });
+      try {
+        const res = await EcoCompressEngine.compress(postOriginalFile, postPreset, postFormatMode);
+        postImageBase64 = res.dataUrl; postImageMeta = res;
+        document.getElementById('post-img-preview').src = res.dataUrl;
+        document.getElementById('post-stat-orig').textContent = EcoCompressEngine.formatBytes(res.originalBytes);
+        document.getElementById('post-stat-comp').textContent = EcoCompressEngine.formatBytes(res.compressedBytes);
+        animateNumber(document.getElementById('post-stat-saved'), res.savingsPct, { decimals: 1, prefix: '-', suffix: '% saved', duration: 480 });
+        document.getElementById('post-stat-fmt').textContent = res.format;
+        document.getElementById('post-stat-bar').style.width = `${Math.min(100, Math.max(4, res.savingsPct))}%`;
+        document.getElementById('post-stat-dims').textContent = `${res.originalWidth}×${res.originalHeight} → ${res.width}×${res.height}`;
+        document.getElementById('post-stat-ms').textContent = `${res.elapsedMs} ms`;
+        document.getElementById('post-img-preview-wrap').classList.remove('hidden');
+      } catch {
+        showToast('Could not compress image. Try another file.', 'error');
+      } finally {
+        document.getElementById('post-compress-loading').classList.add('hidden');
+      }
+    }
+
+    function setPostCompareOriginal(showOrig) {
+      if (!postOriginalUrl || !postImageBase64) return;
+      const img = document.getElementById('post-img-preview');
+      img.style.opacity = '0.75';
+      setTimeout(() => { img.src = showOrig ? postOriginalUrl : postImageBase64; img.style.opacity = '1'; }, 70);
+      document.getElementById('post-compare-badge').classList.toggle('hidden', !showOrig);
+    }
+
+    function clearPostImage() {
+      postImageBase64 = null; postImageMeta = null; postOriginalFile = null;
+      if (postOriginalUrl) { URL.revokeObjectURL(postOriginalUrl); postOriginalUrl = null; }
+      document.getElementById('post-img-input').value = '';
+      document.getElementById('post-img-preview-wrap').classList.add('hidden');
+    }
+
+    function submitNewPost() {
+      if (!activeAccount) return;
+      const caption = document.getElementById('post-caption-input').value.trim();
+      if (!caption) { showToast('Please write a caption first.', 'error'); return; }
+      const newPostObj = {
+        id: 'p-' + Date.now(), authorId: activeAccount.id, authorName: activeAccount.name,
+        authorHandle: activeAccount.handle, authorColor: activeAccount.avatarColor,
+        campus: activeAccount.campus, category: selectedPostCategory, caption,
+        image: postImageBase64, imageMeta: postImageMeta, likedBy: [], createdAt: Date.now()
+      };
+      posts.unshift(newPostObj);
+      if (window.ecoFirebase) window.ecoFirebase.savePost(newPostObj);
+      if (postImageMeta) recordCompressionSavings(postImageMeta);
+      saveState();
+      document.getElementById('post-caption-input').value = '';
+      clearPostImage(); closeModal('modal-create-post');
+      switchView('home'); renderRightRail();
+      launchEcoConfetti();
+      showToast('Eco-Post published! +20 Eco-Points');
+    }
+
+    // ==================== 11. 3R TIPS HUB ====================
+    function renderTipsHub() {
+      const done = getCompletedTips();
+      const wasteSaved = TIPS_DATA.filter(t => done.includes(t.id)).reduce((s, t) => s + t.impactKg, 0);
+      const mastery = getMasteryInfo(done.length);
+
+      animateNumber(document.getElementById('kpi-tips-done'), done.length, { decimals: 0 });
+      document.getElementById('kpi-tips-bar').style.width = `${Math.round((done.length / TIPS_DATA.length) * 100)}%`;
+      animateNumber(document.getElementById('kpi-waste-saved'), wasteSaved, { decimals: 2 });
+      document.getElementById('kpi-mastery-badge').textContent = mastery.label;
+      document.getElementById('kpi-mastery-next').textContent = mastery.next;
+
+      // Spotlight
+      const sp = TIPS_DATA[spotlightIdx % TIPS_DATA.length];
+      document.getElementById('spotlight-title').textContent = sp.title;
+      document.getElementById('spotlight-desc').textContent = sp.desc;
+      document.getElementById('spotlight-impact').textContent = `Saves ~${sp.impactKg.toFixed(2)} kg waste / week`;
+
+      // Hierarchy Bars
+      document.getElementById('hierarchy-bars').innerHTML = [
+        { cat:'Reduce', num:'1', color:'bg-emerald-500' },
+        { cat:'Reuse',  num:'2', color:'bg-teal-500' },
+        { cat:'Recycle',num:'3', color:'bg-amber-500' }
+      ].map(h => {
+        const total = TIPS_DATA.filter(t => t.cat === h.cat).length;
+        const comp = TIPS_DATA.filter(t => t.cat === h.cat && done.includes(t.id)).length;
+        const pct = Math.round((comp / total) * 100);
+        return `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs font-display font-bold">
+              <span>${h.num}. ${h.cat}</span>
+              <span class="text-slate-400">${comp}/${total}</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-canvas-light dark:bg-canvas-dark overflow-hidden">
+              <div class="h-full ${h.color} rounded-full progress-shimmer transition-all duration-700" style="width:${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Filter Pills
+      document.getElementById('tips-filter-pills').innerHTML = ['All', 'Reduce', 'Reuse', 'Recycle', 'Completed'].map(f => `
+        <button onclick="tipsFilter='${f}';renderTipsHub()" class="px-3 py-1.5 rounded-xl text-xs font-display font-bold btn-press ${tipsFilter === f ? 'bg-forest dark:bg-forest-bright text-white dark:text-slate-950' : 'bg-surface-light dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark text-slate-600 dark:text-slate-300'}">${f}</button>
+      `).join('');
+
+      const q = (document.getElementById('tips-search-input')?.value || '').trim().toLowerCase();
+      const filtered = TIPS_DATA.filter(t => {
+        const matchFilter = tipsFilter === 'All' || (tipsFilter === 'Completed' ? done.includes(t.id) : t.cat === tipsFilter);
+        const matchQ = !q || t.title.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q);
+        return matchFilter && matchQ;
+      });
+
+      document.getElementById('tips-grid').innerHTML = filtered.map((t, i) => {
+        const isDone = done.includes(t.id);
+        return `
+          <div id="tip-card-${t.id}" class="bg-surface-light dark:bg-surface-dark rounded-2xl border ${isDone ? 'border-emerald-400/70 dark:border-emerald-600/60' : 'border-hairline-light dark:border-hairline-dark'} p-4 shadow-hairline card-lift flex flex-col justify-between gap-3 animate-stagger" style="--stagger-delay:${Math.min(i * 45, 270)}ms">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-display font-bold ${getCategoryPill(t.cat)}">${t.cat}</span>
+                <span class="text-[11px] font-semibold text-slate-400">~${t.impactKg.toFixed(2)} kg/wk</span>
+              </div>
+              <h4 class="font-display font-bold text-sm text-slate-900 dark:text-white">${esc(t.title)}</h4>
+              <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">${esc(t.desc)}</p>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-hairline-light/70 dark:border-hairline-dark/70">
+              <button onclick="toggleTipDone('${t.id}', this)" class="px-3 py-1.5 rounded-xl text-xs font-display font-bold flex items-center gap-1.5 btn-press ${isDone ? 'bg-sage-subtle dark:bg-sage-dark text-forest dark:text-emerald-300' : 'bg-canvas-light dark:bg-canvas-dark text-slate-600 dark:text-slate-300 hover:text-forest'}">
+                <span class="${isDone ? 'animate-check-draw' : ''}">${ICONS.check}</span>
+                <span>${isDone ? 'Done' : 'Mark as Done'}</span>
+              </button>
+              <button onclick="shareTipAchievement('${t.id}')" class="text-[11px] font-display font-bold text-forest-mid dark:text-emerald-400 hover:underline btn-press">Share Win →</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function shuffleSpotlightTip() {
+      const icon = document.getElementById('shuffle-tip-icon');
+      const content = document.getElementById('spotlight-content');
+      icon.classList.remove('animate-spin-once'); void icon.offsetWidth; icon.classList.add('animate-spin-once');
+      content.classList.add('spotlight-out');
+      setTimeout(() => {
+        spotlightIdx = (spotlightIdx + 1) % TIPS_DATA.length;
+        const sp = TIPS_DATA[spotlightIdx];
+        document.getElementById('spotlight-title').textContent = sp.title;
+        document.getElementById('spotlight-desc').textContent = sp.desc;
+        document.getElementById('spotlight-impact').textContent = `Saves ~${sp.impactKg.toFixed(2)} kg waste / week`;
+        content.classList.remove('spotlight-out');
+      }, 190);
+    }
+
+    function trySpotlightToday() {
+      const sp = TIPS_DATA[spotlightIdx % TIPS_DATA.length];
+      openCreatePostModal(sp.cat, `Trying today's MMU 3R Spotlight: ${sp.title}! #MMUZeroWaste`);
+    }
+
+    function toggleTipDone(tipId, btnEl) {
+      const list = activeAccount ? (activeAccount.completedTips = activeAccount.completedTips || []) : guestCompletedTips;
+      const prevMastery = getMasteryInfo(list.length).label;
+      const idx = list.indexOf(tipId);
+      if (idx >= 0) {
+        list.splice(idx, 1);
+      } else {
+        list.push(tipId);
+        launchEcoConfetti(btnEl);
+        const newMastery = getMasteryInfo(list.length).label;
+        if (newMastery !== prevMastery) showToast(`Level Up! You are now a ${newMastery}!`);
+        else showToast('3R Habit completed! +10 Eco-Points');
+      }
+      saveState();
+      renderTipsHub();
+      renderRightRail();
+      const card = document.getElementById(`tip-card-${tipId}`);
+      if (card && list.includes(tipId)) card.classList.add('animate-tip-pulse');
+    }
+
+    function shareTipAchievement(tipId) {
+      const t = TIPS_DATA.find(x => x.id === tipId);
+      if (!t) return;
+      openCreatePostModal(t.cat, `Completed a campus 3R habit: ${t.title}! Saving ~${t.impactKg.toFixed(2)} kg waste/week. #MMUZeroWaste`);
+    }
+
+    // ==================== 12. EXPLORE & LEADERBOARD ====================
+    function setExploreQuery(tag) {
+      document.getElementById('explore-search-input').value = tag;
+      renderExplore();
+    }
+
+    function renderExplore() {
+      document.getElementById('explore-cat-pills').innerHTML = ['All', 'Reduce', 'Reuse', 'Recycle'].map(c => `
+        <button onclick="exploreCat='${c}';renderExplore()" class="px-3 py-1 rounded-xl text-xs font-display font-bold btn-press ${exploreCat === c ? 'bg-forest dark:bg-forest-bright text-white dark:text-slate-950' : 'bg-canvas-light dark:bg-canvas-dark text-slate-600 dark:text-slate-300'}">${c}</button>
+      `).join('');
+      const q = (document.getElementById('explore-search-input')?.value || '').trim().toLowerCase();
+      const res = posts.filter(p => (exploreCat === 'All' || p.category === exploreCat) && (!q || p.caption.toLowerCase().includes(q) || p.authorName.toLowerCase().includes(q) || p.campus.toLowerCase().includes(q)));
+      document.getElementById('explore-results').innerHTML = res.length
+        ? res.map((p, i) => buildPostCard(p, i)).join('')
+        : `<div class="bg-surface-light dark:bg-surface-dark rounded-2xl border border-hairline-light dark:border-hairline-dark p-10 text-center text-sm text-slate-500">No matching MMU eco-posts found.</div>`;
+    }
+
+    function renderLeaderboard() {
+      document.getElementById('lb-campus-tabs').innerHTML = ['All', 'Cyberjaya', 'Melaka'].map(cm => `
+        <button onclick="lbCampus='${cm}';renderLeaderboard()" class="px-3 py-1 rounded-lg text-xs font-display font-bold btn-press ${lbCampus === cm ? 'bg-sage-subtle dark:bg-sage-dark text-forest dark:text-emerald-300' : 'text-slate-500'}">${cm}</button>
+      `).join('');
+
+      const ranked = accounts
+        .filter(a => lbCampus === 'All' || a.campus === lbCampus)
+        .map(a => ({ ...a, ...computeUserPoints(a) }))
+        .sort((a, b) => b.points - a.points);
+
+      // Podium order: 2nd, 1st, 3rd
+      const slots = [
+        { user: ranked[1], rank: 2, h: 'h-24', delay: '60ms', bg: 'bg-slate-200/80 dark:bg-slate-800' },
+        { user: ranked[0], rank: 1, h: 'h-32', delay: '180ms', bg: 'bg-gradient-to-t from-forest to-forest-mid dark:from-emerald-700 dark:to-emerald-500 text-white' },
+        { user: ranked[2], rank: 3, h: 'h-20', delay: '110ms', bg: 'bg-amber-100/80 dark:bg-amber-950/50' }
+      ];
+
+      document.getElementById('lb-podium').innerHTML = slots.map(s => s.user ? `
+        <div class="flex flex-col items-center text-center animate-podium" style="animation-delay:${s.delay}">
+          ${s.rank === 1 ? `<div class="text-amber-400 mb-1 animate-crown-float">${ICONS.crown}</div>` : ''}
+          <div class="w-12 h-12 rounded-full overflow-hidden ring-2 ${s.rank === 1 ? 'ring-amber-400' : 'ring-hairline-light dark:ring-hairline-dark'} mb-2">
+            ${renderAvatar(s.user.name, s.user.avatarColor, s.user.avatarImg)}
+          </div>
+          <div class="font-display font-bold text-xs truncate max-w-full px-1">${esc(s.user.name)}</div>
+          <div class="text-[10px] text-slate-400 mb-2">${s.user.points} pts</div>
+          <div class="w-full ${s.h} rounded-t-2xl ${s.bg} flex items-center justify-center font-display font-extrabold text-xl shadow-sm">#${s.rank}</div>
+        </div>
+      ` : `<div></div>`).join('');
+
+      document.getElementById('lb-list').innerHTML = ranked.map((u, i) => `
+        <div class="px-4 py-3 flex items-center justify-between gap-3 animate-stagger" style="--stagger-delay:${Math.min(i * 45, 250)}ms">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-6 text-center font-display font-extrabold text-xs text-slate-400">#${i + 1}</span>
+            <div class="w-9 h-9 shrink-0">${renderAvatar(u.name, u.avatarColor, u.avatarImg)}</div>
+            <div class="min-w-0">
+              <div class="font-display font-bold text-sm text-slate-900 dark:text-white truncate">${esc(u.name)}</div>
+              <div class="text-[11px] text-slate-400">${esc(u.campus)} · ${u.posts} posts · ${u.tips} tips</div>
+            </div>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg bg-sage-subtle dark:bg-sage-dark text-forest dark:text-emerald-300 font-display font-extrabold text-xs shrink-0">${u.points} pts</span>
+        </div>
+      `).join('');
+    }
+
+    // ==================== 13. PROFILE, AUTH & EDIT PROFILE ====================
+    function openAuthModal(tab = 'login') { setAuthTab(tab); openModal('modal-auth'); }
+    function setAuthTab(tab) {
+      document.getElementById('form-login').classList.toggle('hidden', tab !== 'login');
+      document.getElementById('form-signup').classList.toggle('hidden', tab !== 'signup');
+      document.getElementById('auth-tab-login').className = tab === 'login' ? 'py-1.5 rounded-lg text-xs font-display font-bold bg-surface-light dark:bg-surface-dark shadow-sm btn-press' : 'py-1.5 rounded-lg text-xs font-display font-bold text-slate-400 btn-press';
+      document.getElementById('auth-tab-signup').className = tab === 'signup' ? 'py-1.5 rounded-lg text-xs font-display font-bold bg-surface-light dark:bg-surface-dark shadow-sm btn-press' : 'py-1.5 rounded-lg text-xs font-display font-bold text-slate-400 btn-press';
+    }
+
+    function loginDemoStudent() {
+      activeAccount = accounts.find(a => a.handle === 'nurulaina') || accounts[0];
+      saveState(); closeModal('modal-auth'); renderAll();
+      showToast(`Welcome back, ${activeAccount.name}!`);
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const handle = document.getElementById('login-handle').value.trim().toLowerCase();
+      const pass = document.getElementById('login-pass').value;
+      const found = accounts.find(a => a.handle.toLowerCase() === handle && a.pass === pass);
+      if (!found) { showToast('Invalid username or password. Try Demo Student!', 'error'); return; }
+      activeAccount = found; saveState(); closeModal('modal-auth'); renderAll();
+      showToast(`Signed in as ${found.name}`);
+    }
+
+    function handleSignup(e) {
+      e.preventDefault();
+      const name = document.getElementById('su-name').value.trim();
+      const handle = document.getElementById('su-handle').value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
+      const campus = document.getElementById('su-campus').value;
+      const pass = document.getElementById('su-pass').value;
+      if (accounts.some(a => a.handle === handle)) { showToast('Username already taken.', 'error'); return; }
+      const newAcc = { id: 'u-' + Date.now(), name, handle, pass, campus, focus: 'Reduce', bio: `MMU ${campus} student practicing daily 3Rs.`, avatarColor: '#14532D', streak: 1, completedTips: [], savedPosts: [] };
+      accounts.push(newAcc); activeAccount = newAcc;
+      saveState(); closeModal('modal-auth'); renderAll();
+      launchEcoConfetti(); showToast(`Welcome to EcoMMU, ${name}!`);
+    }
+
+    function logoutAccount() { activeAccount = null; saveState(); renderAll(); showToast('Logged out', 'info'); }
+
+    function setProfileTab(t) { profileTab = t; renderProfile(); }
+
+    function renderProfile() {
+      const guest = document.getElementById('profile-guest-state');
+      const auth = document.getElementById('profile-auth-state');
+      if (!activeAccount) { guest.classList.remove('hidden'); auth.classList.add('hidden'); return; }
+      guest.classList.add('hidden'); auth.classList.remove('hidden');
+
+      const stats = computeUserPoints(activeAccount);
+      const mastery = getMasteryInfo(stats.tips);
+      document.getElementById('prof-avatar-slot').innerHTML = renderAvatar(activeAccount.name, activeAccount.avatarColor, activeAccount.avatarImg);
+      document.getElementById('prof-name').textContent = activeAccount.name;
+      document.getElementById('prof-handle-campus').textContent = `@${activeAccount.handle} · ${activeAccount.campus} Campus`;
+      document.getElementById('prof-mastery-pill').textContent = `${mastery.label} · Focus: ${activeAccount.focus || 'Reduce'}`;
+      document.getElementById('prof-bio').textContent = activeAccount.bio || '';
+      animateNumber(document.getElementById('prof-stat-posts'), stats.posts);
+      animateNumber(document.getElementById('prof-stat-points'), stats.points);
+      document.getElementById('prof-stat-streak').textContent = `${activeAccount.streak || 1}d`;
+
+      document.getElementById('prof-tab-posts').className = profileTab === 'posts' ? 'px-4 py-2 rounded-xl font-display font-bold text-xs bg-forest dark:bg-forest-bright text-white dark:text-slate-950 btn-press' : 'px-4 py-2 rounded-xl font-display font-bold text-xs bg-surface-light dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark text-slate-500 btn-press';
+      document.getElementById('prof-tab-saved').className = profileTab === 'saved' ? 'px-4 py-2 rounded-xl font-display font-bold text-xs bg-forest dark:bg-forest-bright text-white dark:text-slate-950 btn-press' : 'px-4 py-2 rounded-xl font-display font-bold text-xs bg-surface-light dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark text-slate-500 btn-press';
+
+      const list = profileTab === 'posts'
+        ? posts.filter(p => p.authorId === activeAccount.id)
+        : posts.filter(p => (activeAccount.savedPosts || []).includes(p.id));
+      document.getElementById('prof-posts-list').innerHTML = list.length
+        ? list.map((p, i) => buildPostCard(p, i)).join('')
+        : `<div class="bg-surface-light dark:bg-surface-dark rounded-2xl border border-hairline-light dark:border-hairline-dark p-8 text-center text-xs text-slate-400">No posts here yet.</div>`;
+    }
+
+    function openEditProfileModal() {
+      if (!activeAccount) return;
+      pendingAvatarBase64 = null; pendingAvatarMeta = null;
+      document.getElementById('ep-avatar-preview').innerHTML = renderAvatar(activeAccount.name, activeAccount.avatarColor, activeAccount.avatarImg);
+      document.getElementById('ep-avatar-stat').textContent = 'Auto-cropped 1:1 & compressed ≤ 65 KB';
+      document.getElementById('ep-avatar-input').value = '';
+      document.getElementById('ep-name').value = activeAccount.name;
+      document.getElementById('ep-campus').value = activeAccount.campus;
+      document.getElementById('ep-focus').value = activeAccount.focus || 'Reduce';
+      document.getElementById('ep-bio').value = activeAccount.bio || '';
+      openModal('modal-edit-profile');
+    }
+
+    async function handleAvatarImageSelect(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const res = await EcoCompressEngine.compress(file, 'avatar', 'auto');
+        pendingAvatarBase64 = res.dataUrl; pendingAvatarMeta = res;
+        document.getElementById('ep-avatar-preview').innerHTML = renderAvatar(activeAccount.name, activeAccount.avatarColor, res.dataUrl);
+        document.getElementById('ep-avatar-stat').textContent = `${EcoCompressEngine.formatBytes(res.originalBytes)} → ${EcoCompressEngine.formatBytes(res.compressedBytes)} ${res.format} (-${res.savingsPct}%) · 640×640`;
+      } catch {
+        showToast('Could not compress avatar image.', 'error');
+      }
+    }
+
+    function handleEditProfile(e) {
+      e.preventDefault();
+      if (!activeAccount) return;
+      activeAccount.name = document.getElementById('ep-name').value.trim();
+      activeAccount.campus = document.getElementById('ep-campus').value;
+      activeAccount.focus = document.getElementById('ep-focus').value;
+      activeAccount.bio = document.getElementById('ep-bio').value.trim();
+      if (pendingAvatarBase64) {
+        activeAccount.avatarImg = pendingAvatarBase64;
+        if (pendingAvatarMeta) recordCompressionSavings(pendingAvatarMeta);
+      }
+      saveState(); closeModal('modal-edit-profile'); renderAll();
+      showToast('Profile updated!');
+    }
+
+    // ==================== 14. CHROME & RIGHT CONTEXT RAIL ====================
+    function renderChromeAndRail() {
+      document.getElementById('quick-composer-avatar').innerHTML = activeAccount
+        ? renderAvatar(activeAccount.name, activeAccount.avatarColor, activeAccount.avatarImg)
+        : avatarSVG('MM', '#14532D');
+
+      const card = document.getElementById('sidebar-account-card');
+      if (activeAccount) {
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <button onclick="switchView('profile')" class="flex items-center gap-2.5 min-w-0 text-left">
+              <div class="w-9 h-9 shrink-0">${renderAvatar(activeAccount.name, activeAccount.avatarColor, activeAccount.avatarImg)}</div>
+              <div class="min-w-0">
+                <div class="font-display font-bold text-xs text-slate-900 dark:text-white truncate">${esc(activeAccount.name)}</div>
+                <div class="text-[10px] text-slate-400 truncate">${esc(activeAccount.campus)} Campus</div>
+              </div>
+            </button>
+          </div>
+        `;
+      } else {
+        card.innerHTML = `
+          <button onclick="openAuthModal('login')" class="w-full py-2 rounded-xl bg-sage-subtle dark:bg-sage-dark text-forest dark:text-emerald-300 font-display font-bold text-xs btn-press">Sign In / Join MMU 3Rs</button>
+        `;
+      }
+      renderRightRail();
+    }
+
+    function renderRightRail() {
+      const totalActions = posts.length + stories.length + accounts.reduce((s, a) => s + (a.completedTips || []).length, 0);
+      animateNumber(document.getElementById('rail-total-actions'), totalActions);
+
+      const cybCount = posts.filter(p => p.campus === 'Cyberjaya').length;
+      const melCount = posts.filter(p => p.campus === 'Melaka').length;
+      const tot = Math.max(1, cybCount + melCount);
+      const cybPct = Math.round((cybCount / tot) * 100);
+      const melPct = 100 - cybPct;
+      document.getElementById('rail-cyb-pct').textContent = `${cybPct}%`;
+      document.getElementById('rail-mel-pct').textContent = `${melPct}%`;
+      document.getElementById('rail-cyb-bar').style.width = `${cybPct}%`;
+      document.getElementById('rail-mel-bar').style.width = `${melPct}%`;
+
+      const savedMB = mediaStats.totalBytesSaved / (1024 * 1024);
+      const co2Grams = savedMB * 0.2;
+      animateNumber(document.getElementById('rail-media-mb'), savedMB, { decimals: 1, suffix: ' MB' });
+      document.getElementById('rail-media-count').textContent = `${mediaStats.imagesCompressedCount} photos`;
+      animateNumber(document.getElementById('rail-media-co2'), co2Grams, { decimals: 1, prefix: '~', suffix: 'g CO₂ avoided' });
+
+      const chPct = Math.min(100, Math.round((posts.length / 25) * 100));
+      document.getElementById('rail-ch-pct').textContent = `${chPct}%`;
+      document.getElementById('rail-ch-bar').style.width = `${chPct}%`;
+
+      document.getElementById('rail-quick-tip').textContent = TIPS_DATA[spotlightIdx % TIPS_DATA.length].desc;
+
+      const top3 = accounts.map(a => ({ ...a, ...computeUserPoints(a) })).sort((a, b) => b.points - a.points).slice(0, 3);
+      document.getElementById('rail-mini-lb').innerHTML = top3.map((u, i) => `
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-[11px] font-display font-extrabold text-slate-400 w-4">${i + 1}</span>
+            <div class="w-7 h-7 shrink-0">${renderAvatar(u.name, u.avatarColor, u.avatarImg)}</div>
+            <span class="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate">${esc(u.name)}</span>
+          </div>
+          <span class="text-[11px] font-display font-bold text-forest dark:text-emerald-400">${u.points}p</span>
+        </div>
+      `).join('');
+    }
+
+    function renderAll() {
+      renderChromeAndRail();
+      switchView(currentView);
+    }
+
+    // ==================== 15. BOOTSTRAP ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      hydrateStaticIcons();
+      initTheme();
+      loadState();
+      renderAll();
+    });
+  </script>
+
+  <!-- ==================== FIREBASE CDN & FIRESTORE SYNC ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import { getAuth } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+    import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDtsEa0tdBVqdk4mhW53Gpo6e1qX6cZeh4",
+      authDomain: "rs--mmu.firebaseapp.com",
+      projectId: "rs--mmu",
+      storageBucket: "rs--mmu.firebasestorage.app",
+      messagingSenderId: "760828612870",
+      appId: "1:760828612870:web:4d204778d21b3639f7ce87",
+      measurementId: "G-0M2PCQLQNW"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    window.ecoFirebase = {
+      app,
+      auth,
+      db,
+      async savePost(postObj) {
+        try {
+          await setDoc(doc(db, "posts", postObj.id), postObj);
+        } catch (err) {
+          console.warn("Firestore post sync skipped:", err.message);
+        }
+      },
+      async deletePost(postId) {
+        try {
+          await deleteDoc(doc(db, "posts", postId));
+        } catch (err) {
+          console.warn("Firestore post delete skipped:", err.message);
+        }
+      },
+      async saveComment(commentObj) {
+        try {
+          await setDoc(doc(db, "comments", commentObj.id), commentObj);
+        } catch (err) {
+          console.warn("Firestore comment sync skipped:", err.message);
+        }
+      },
+      async saveStory(storyObj) {
+        try {
+          await setDoc(doc(db, "stories", storyObj.id), storyObj);
+        } catch (err) {
+          console.warn("Firestore story sync skipped:", err.message);
+        }
+      }
+    };
+
+    // Real-time Firestore listener: merges cloud posts into the live feed
+    try {
+      const qPosts = query(collection(db, "posts"), orderBy("createdAt", "desc"));
+      onSnapshot(qPosts, (snapshot) => {
+        if (snapshot.empty) return;
+        const cloudPosts = snapshot.docs.map(d => d.data());
+        const existingIds = new Set(posts.map(p => p.id));
+        let updated = false;
+        cloudPosts.forEach(cp => {
+          if (cp && cp.id && !existingIds.has(cp.id)) {
+            posts.push(cp);
+            updated = true;
+          }
+        });
+        snapshot.docChanges().forEach(change => {
+          if (change.type === "removed") {
+            const removedId = change.doc.id;
+            const beforeLen = posts.length;
+            posts = posts.filter(p => p.id !== removedId);
+            if (posts.length !== beforeLen) updated = true;
+          }
+        });
+        if (updated) {
+          posts.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          saveState();
+          rerenderCurrentView();
+        }
+      }, (err) => console.warn("Firestore listener:", err.message));
+    } catch (e) {
+      console.warn("Firestore init:", e.message);
+    }
+  </script>
+</body>
+</html>
